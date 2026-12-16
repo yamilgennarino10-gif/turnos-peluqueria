@@ -6,7 +6,7 @@
   <title>Turnos Peluquería - Nube</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
-    :root {
+  :root {
       --bg-body: radial-gradient(circle at top, #09243d 0%, #050912 68%);
       --bg-card: #0b1220;
       --bg-soft: #101b2e;
@@ -78,7 +78,15 @@
       to { opacity: 1; transform: translateY(0) scale(1); }
     }
 
-    * { box-sizing: border-box; }
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      max-width: 100%;
+      overflow-x: clip;
+    }
+
     body {
       font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
       margin: 0;
@@ -89,6 +97,7 @@
     }
 
     .contenedor {
+      width: 100%;
       max-width: 780px;
       margin: 0 auto;
       background: var(--bg-card);
@@ -96,6 +105,7 @@
       border-radius: 20px;
       box-shadow: 0 22px 52px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(0, 210, 255, 0.08);
       border: 1px solid var(--border-color);
+      min-width: 0;
     }
 
     .encabezado {
@@ -148,6 +158,8 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
+      max-width: 100%;
+      min-width: 0;
       transition: transform 0.18s var(--ease-out), background-color 0.2s var(--ease-out), border-color 0.2s var(--ease-out), box-shadow 0.22s var(--ease-out), color 0.2s var(--ease-out);
     }
     button:hover:not(:disabled), a.btn-wsp:hover { transform: translateY(-2px); }
@@ -182,6 +194,9 @@
       border-radius: 14px;
       margin-bottom: 22px;
       animation: entrarPantalla 0.25s var(--ease-out);
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
     }
     .panel-config h3 { margin: 0 0 12px; font-size: 16px; color: var(--accent); }
     .grid-config {
@@ -197,9 +212,13 @@
       font-size: 13px;
       font-weight: 600;
       color: var(--text-muted);
+      min-width: 0;
     }
 
-    input, select {
+    input, select, textarea {
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
       padding: 11px 13px;
       font-size: 14px;
       border: 1px solid var(--border-color);
@@ -208,17 +227,35 @@
       color: var(--text-main);
       transition: border-color 0.2s var(--ease-out), box-shadow 0.2s var(--ease-out);
     }
-    input:focus, select:focus {
+    input:focus, select:focus, textarea:focus {
       outline: none;
       border-color: var(--accent);
       box-shadow: 0 0 0 3px var(--accent-soft);
     }
 
-    .grupo-whatsapp { display: flex; gap: 8px; align-items: stretch; }
-    .select-pais-wsp { max-width: 118px; flex-shrink: 0; font-weight: 700; cursor: pointer; }
-    .input-numero-wsp { flex: 1; min-width: 0; }
+    .grupo-whatsapp {
+      display: flex;
+      gap: 8px;
+      align-items: stretch;
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+    }
+    .select-pais-wsp {
+      width: auto;
+      max-width: 115px;
+      flex: 0 0 auto;
+      flex-shrink: 0;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .input-numero-wsp {
+      flex: 1 1 auto;
+      width: 1%;
+      min-width: 0;
+    }
 
-    .pantalla { display: none; }
+    .pantalla { display: none; width: 100%; max-width: 100%; min-width: 0; }
     .pantalla.activa { display: block; animation: entrarPantalla 0.28s var(--ease-out); }
 
     .portada-hero {
@@ -254,6 +291,7 @@
       border-radius: 16px;
       padding: 16px;
       margin-bottom: 14px;
+      min-width: 0;
     }
     .seccion-portada h3 {
       margin: 0 0 10px;
@@ -272,6 +310,7 @@
       display: flex;
       flex-direction: column;
       gap: 4px;
+      min-width: 0;
       transition: transform 0.2s var(--ease-out), border-color 0.2s var(--ease-out), box-shadow 0.2s var(--ease-out);
     }
     .ficha-corte:hover { transform: translateY(-3px); border-color: var(--accent); box-shadow: 0 8px 20px var(--accent-soft); }
@@ -280,7 +319,7 @@
     .ficha-corte-precio { font-size: 14px; font-weight: 800; color: var(--accent); }
 
     .fila-ubicacion { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
-    .texto-ubicacion { font-size: 13px; color: var(--text-main); line-height: 1.45; }
+    .texto-ubicacion { font-size: 13px; color: var(--text-main); line-height: 1.45; min-width: 0; }
     .texto-ubicacion span { display: block; color: var(--text-muted); font-size: 12px; margin-top: 2px; }
     a.btn-maps { background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent-ring); }
     a.btn-maps:hover { background: var(--accent); color: var(--accent-text); transform: translateY(-2px); box-shadow: 0 8px 20px var(--accent-soft); }
@@ -299,6 +338,7 @@
       align-items: center;
       justify-content: center;
       box-shadow: 0 0 12px var(--accent-soft);
+      flex-shrink: 0;
     }
 
     .resumen-eleccion {
@@ -309,6 +349,7 @@
       border: 1px solid var(--border-color);
       font-size: 13px;
       color: var(--text-muted);
+      min-width: 0;
     }
     .resumen-eleccion strong { color: var(--text-main); }
 
@@ -318,6 +359,7 @@
       border-radius: 16px;
       padding: 14px;
       margin-bottom: 16px;
+      min-width: 0;
     }
     .barra-mes-anio {
       display: flex;
@@ -349,6 +391,7 @@
       justify-content: center;
       gap: 4px;
       color: var(--text-main);
+      min-width: 0;
     }
     .dia-pill.habilitado:hover { transform: translateY(-2px); border-color: var(--accent); box-shadow: 0 8px 18px var(--accent-soft); }
     .dia-pill.seleccionado { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 1px var(--accent), 0 0 16px var(--accent-soft); }
@@ -359,7 +402,6 @@
     .dia-sub { font-size: 10px; font-weight: 700; color: var(--ok); }
     .dia-pill.bloqueado-ventana .dia-sub { color: #94a3b8; }
 
-    /* Lista vertical de servicios con foto específica al lado */
     .grid-servicios {
       display: grid;
       grid-template-columns: 1fr;
@@ -378,6 +420,7 @@
       justify-content: space-between;
       gap: 14px;
       width: 100%;
+      min-width: 0;
     }
     .tarjeta-servicio:hover:not(:disabled) {
       transform: translateY(-2px);
@@ -406,13 +449,13 @@
       cursor: pointer;
     }
 
-    /* Visibilidad de mechas/global y gestores de imágenes por servicio */
     .panel-fotos-servicio {
       background: var(--bg-soft);
       border: 1px solid var(--border-color);
       border-radius: 16px;
       padding: 16px;
       margin-bottom: 16px;
+      min-width: 0;
     }
     .panel-fotos-servicio h3 { margin: 0 0 6px; font-size: 15px; color: var(--accent); }
     .panel-fotos-servicio p { margin: 0 0 12px; font-size: 12px; color: var(--text-muted); line-height: 1.45; }
@@ -505,6 +548,7 @@
       gap: 8px;
       color: var(--text-main);
       text-align: left;
+      min-width: 0;
     }
     .slot-hora.libre:hover:not(:disabled) { transform: translateY(-2px); border-color: var(--accent); box-shadow: 0 8px 18px var(--accent-soft); }
     .slot-hora.libre:hover:not(:disabled) .estado-libre { transform: translateX(2px); }
@@ -527,6 +571,7 @@
       align-items: flex-start;
       flex-wrap: wrap;
       gap: 12px;
+      min-width: 0;
       transition: transform 0.2s var(--ease-out), border-color 0.2s var(--ease-out);
     }
     .tarjeta-peluquero-turno:hover { transform: translateY(-2px); }
@@ -550,9 +595,37 @@
     }
     .mini-comprobante img:hover { transform: scale(1.06); border-color: var(--accent); }
 
-    .panel-sena { background: var(--bg-soft); border: 1px solid var(--border-color); border-radius: 16px; padding: 16px; }
-    .grid-datos { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 14px; }
-    .caja-sena { background: var(--bg-card); border: 1px solid var(--accent-ring); border-radius: 12px; padding: 14px; margin-bottom: 14px; }
+    .panel-sena {
+      background: var(--bg-soft);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 16px;
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+    }
+    .grid-datos {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+      width: 100%;
+      min-width: 0;
+    }
+    .grid-datos > * {
+      min-width: 0;
+      max-width: 100%;
+    }
+    .caja-sena {
+      background: var(--bg-card);
+      border: 1px solid var(--accent-ring);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 14px;
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+    }
     .caja-sena-titulo { font-size: 14px; font-weight: 800; color: var(--accent); margin-bottom: 4px; }
     .caja-sena-texto { font-size: 13px; color: var(--text-muted); margin-bottom: 12px; }
 
@@ -565,11 +638,14 @@
       border-radius: 10px;
       background: var(--bg-soft);
       border: 1px dashed var(--accent-ring);
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
       transition: border-color 0.2s var(--ease-out);
     }
     .bloque-captura:hover { border-color: var(--accent); }
     .bloque-captura label.lbl-archivo { font-size: 13px; font-weight: 700; color: var(--text-main); }
-    .vista-previa-captura { display: none; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 6px; }
+    .vista-previa-captura { display: none; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 6px; min-width: 0; }
     .vista-previa-captura.visible { display: flex; animation: entrarPantalla 0.24s var(--ease-out); }
     .vista-previa-captura img { max-width: 150px; max-height: 150px; border-radius: 10px; border: 1px solid var(--accent-ring); object-fit: cover; }
 
@@ -602,6 +678,8 @@
       border: 1px solid var(--accent-ring);
       background: var(--accent-soft);
       color: var(--text-main);
+      max-width: 100%;
+      min-width: 0;
     }
     .aviso-estado.visible { display: block; animation: entrarAviso 0.24s var(--ease-out); }
     .aviso-estado.confirmado-verde { border-color: var(--confirm-green-ring); background: var(--confirm-green-soft); color: #86efac; font-weight: 700; }
@@ -609,11 +687,10 @@
     body.tema-claro .aviso-estado.confirmado-verde { color: #15803d; background: rgba(34, 197, 94, 0.14); border-color: rgba(21, 128, 61, 0.45); }
     body.tema-claro .aviso-estado.error-rojo { color: #b91c1c; background: rgba(239, 68, 68, 0.14); border-color: rgba(185, 28, 28, 0.45); }
 
-    /* Separado de la esquina inferior para no superponerse con Powered by Netlify */
     .wsp-flotante {
       position: fixed;
       right: 18px;
-      bottom: 58px;
+      bottom: 18px;
       z-index: 900;
       display: inline-flex;
       align-items: center;
@@ -683,14 +760,54 @@
     }
 
     @media (max-width: 600px) {
-      .contenedor { padding: 18px 14px; border-radius: 16px; }
+      body { padding: 14px 10px 110px; }
+      .contenedor { padding: 14px 12px; border-radius: 16px; }
+      .panel-sena { padding: 12px; border-radius: 14px; }
+      .caja-sena { padding: 12px; }
+      .bloque-captura { padding: 10px; }
       .vitrina-cortes { grid-template-columns: 1fr; }
       .grid-servicios { grid-template-columns: 1fr; }
-      .grid-datos { grid-template-columns: 1fr; }
-      .grilla-horarios { grid-template-columns: 1fr; }
-      .tira-dias-peluquero { grid-template-columns: repeat(3, 1fr); }
+      .grid-datos { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+      .grilla-horarios { grid-template-columns: minmax(0, 1fr); }
+      .tira-dias-peluquero { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+
+      .grid-datos input,
+      .grid-datos select,
+      .grid-datos textarea,
+      .caja-sena input,
+      .caja-sena select,
+      .caja-sena textarea,
+      .panel-sena input,
+      .panel-sena select,
+      .panel-sena textarea {
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        font-size: 14px;
+        padding: 10px 11px;
+      }
+
+      .grupo-whatsapp {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+      }
+      .select-pais-wsp {
+        flex: 0 0 auto;
+        width: auto;
+        max-width: 112px;
+      }
+      .input-numero-wsp {
+        flex: 1 1 150px;
+        width: 1%;
+        min-width: 0;
+      }
+
       .wsp-flotante span.wsp-texto { display: none; }
-      .wsp-flotante { width: 52px; height: 52px; bottom: 58px; padding: 0; justify-content: center; }
+      .wsp-flotante { width: 52px; height: 52px; bottom: 18px; padding: 0; justify-content: center; }
       .wsp-svg { width: 24px; height: 24px; }
     }
   </style>
