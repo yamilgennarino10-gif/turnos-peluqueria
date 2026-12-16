@@ -1,0 +1,2323 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Turnos Peluquería - Nube</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg-body: radial-gradient(circle at top, #09243d 0%, #050912 68%);
+      --bg-card: #0b1220;
+      --bg-soft: #101b2e;
+      --bg-slot: #0e1829;
+      --border-color: #1b3152;
+      --text-main: #f0f9ff;
+      --text-muted: #7dd3fc;
+      --accent: #00d2ff;
+      --accent-hover: #00b4e6;
+      --accent-soft: rgba(0, 210, 255, 0.14);
+      --accent-ring: rgba(56, 189, 248, 0.45);
+      --accent-text: #04101a;
+      --ok: #22d3ee;
+      --confirm-green: #22c55e;
+      --confirm-green-soft: rgba(34, 197, 94, 0.16);
+      --confirm-green-ring: rgba(34, 197, 94, 0.5);
+      --danger: #f43f5e;
+      --error-red: #ef4444;
+      --error-red-soft: rgba(239, 68, 68, 0.16);
+      --error-red-ring: rgba(239, 68, 68, 0.55);
+      --warn: #fbbf24;
+      --wsp-green: #25d366;
+      --wsp-green-hover: #1ebe5d;
+      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    body.tema-claro {
+      --bg-body: linear-gradient(160deg, #e0f2fe 0%, #f1f5f9 100%);
+      --bg-card: #ffffff;
+      --bg-soft: #f0f9ff;
+      --bg-slot: #ffffff;
+      --border-color: #bae6fd;
+      --text-main: #0f172a;
+      --text-muted: #0369a1;
+      --accent: #0284c7;
+      --accent-hover: #0369a1;
+      --accent-soft: rgba(2, 132, 199, 0.12);
+      --accent-ring: rgba(2, 132, 199, 0.35);
+      --accent-text: #ffffff;
+    }
+
+    body.tema-violeta {
+      --bg-body: radial-gradient(circle at top, #171645 0%, #070814 68%);
+      --bg-card: #0e1026;
+      --bg-soft: #151836;
+      --bg-slot: #12152e;
+      --border-color: #262b5e;
+      --text-main: #eef2ff;
+      --text-muted: #67e8f9;
+      --accent: #38bdf8;
+      --accent-hover: #0ea5e9;
+      --accent-soft: rgba(56, 189, 248, 0.15);
+      --accent-ring: rgba(103, 232, 249, 0.4);
+      --accent-text: #06101c;
+    }
+
+    @keyframes entrarPantalla {
+      from { opacity: 0; transform: translateY(10px) scale(0.99); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    @keyframes entrarAviso {
+      from { opacity: 0; transform: translateY(-6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes entrarModal {
+      from { opacity: 0; transform: translateY(12px) scale(0.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      margin: 0;
+      min-height: 100vh;
+      padding: 24px 14px 110px;
+      background: var(--bg-body);
+      color: var(--text-main);
+    }
+
+    .contenedor {
+      max-width: 780px;
+      margin: 0 auto;
+      background: var(--bg-card);
+      padding: 24px;
+      border-radius: 20px;
+      box-shadow: 0 22px 52px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(0, 210, 255, 0.08);
+      border: 1px solid var(--border-color);
+    }
+
+    .encabezado {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 6px;
+    }
+    h1 { margin: 0; font-size: 26px; letter-spacing: -0.4px; }
+    .subtitulo-marca { margin: 0 0 16px; color: var(--text-muted); font-size: 13px; }
+
+    .badge {
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid var(--accent-ring);
+      white-space: nowrap;
+      transition: transform 0.2s var(--ease-out), background-color 0.2s var(--ease-out);
+    }
+    .badge.peluquero {
+      background: rgba(34, 211, 238, 0.18);
+      color: #67e8f9;
+      border-color: rgba(34, 211, 238, 0.45);
+    }
+
+    .barra-vistas {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 20px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border-color);
+    }
+    .grupo-vistas, .grupo-peluquero { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+    button, a.btn-wsp, a.btn-maps {
+      padding: 9px 14px;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: 700;
+      text-decoration: none;
+      font-size: 13px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: transform 0.18s var(--ease-out), background-color 0.2s var(--ease-out), border-color 0.2s var(--ease-out), box-shadow 0.22s var(--ease-out), color 0.2s var(--ease-out);
+    }
+    button:hover:not(:disabled), a.btn-wsp:hover { transform: translateY(-2px); }
+    button:active:not(:disabled), a.btn-wsp:active, a.btn-maps:active { transform: scale(0.96); }
+    button:disabled { cursor: not-allowed; }
+
+    .btn-vista {
+      border: 1px solid var(--border-color);
+      background: var(--bg-soft);
+      color: var(--text-main);
+    }
+    .btn-vista:hover:not(:disabled) {
+      border-color: var(--accent);
+      box-shadow: 0 6px 16px var(--accent-soft);
+    }
+    .btn-vista.activa {
+      background: var(--accent);
+      color: var(--accent-text);
+      border-color: var(--accent);
+      box-shadow: 0 0 18px var(--accent-soft);
+    }
+
+    .btn-config { background: #0284c7; color: #fff; display: none; }
+    .btn-reset { background: #0891b2; color: #fff; display: none; }
+    .btn-bloquear-vista { background: #1e293b; color: #f8fafc; border: 1px solid var(--border-color); display: none; }
+
+    .panel-config {
+      display: none;
+      background: var(--bg-soft);
+      border: 1px solid var(--border-color);
+      padding: 16px;
+      border-radius: 14px;
+      margin-bottom: 22px;
+      animation: entrarPantalla 0.25s var(--ease-out);
+    }
+    .panel-config h3 { margin: 0 0 12px; font-size: 16px; color: var(--accent); }
+    .grid-config {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .campo-config {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    input, select {
+      padding: 11px 13px;
+      font-size: 14px;
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      background: var(--bg-card);
+      color: var(--text-main);
+      transition: border-color 0.2s var(--ease-out), box-shadow 0.2s var(--ease-out);
+    }
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    .grupo-whatsapp { display: flex; gap: 8px; align-items: stretch; }
+    .select-pais-wsp { max-width: 118px; flex-shrink: 0; font-weight: 700; cursor: pointer; }
+    .input-numero-wsp { flex: 1; min-width: 0; }
+
+    .pantalla { display: none; }
+    .pantalla.activa { display: block; animation: entrarPantalla 0.28s var(--ease-out); }
+
+    .portada-hero {
+      background: linear-gradient(145deg, rgba(0, 210, 255, 0.14), rgba(16, 27, 46, 0.96));
+      border: 1px solid var(--accent-ring);
+      border-radius: 18px;
+      padding: 24px 20px;
+      text-align: center;
+      margin-bottom: 16px;
+      transition: border-color 0.25s var(--ease-out), box-shadow 0.25s var(--ease-out);
+    }
+    .portada-hero:hover { border-color: var(--accent); box-shadow: 0 12px 28px rgba(0, 210, 255, 0.12); }
+    .portada-hero h2 { margin: 0 0 8px; font-size: 22px; }
+    .portada-hero p { margin: 0 auto 18px; max-width: 500px; color: var(--text-muted); font-size: 14px; line-height: 1.5; }
+
+    .btn-sacar-turno {
+      padding: 14px 28px;
+      font-size: 16px;
+      border-radius: 14px;
+      background: var(--accent);
+      color: var(--accent-text);
+      box-shadow: 0 0 24px var(--accent-soft);
+    }
+    .btn-sacar-turno:hover {
+      background: var(--accent-hover);
+      transform: translateY(-3px) scale(1.01);
+      box-shadow: 0 10px 28px var(--accent-ring);
+    }
+
+    .seccion-portada {
+      background: var(--bg-soft);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .seccion-portada h3 {
+      margin: 0 0 10px;
+      font-size: 14px;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    .vitrina-cortes { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .ficha-corte {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      transition: transform 0.2s var(--ease-out), border-color 0.2s var(--ease-out), box-shadow 0.2s var(--ease-out);
+    }
+    .ficha-corte:hover { transform: translateY(-3px); border-color: var(--accent); box-shadow: 0 8px 20px var(--accent-soft); }
+    .ficha-corte-tag { font-size: 11px; font-weight: 700; color: var(--ok); }
+    .ficha-corte-nombre { font-size: 14px; font-weight: 700; }
+    .ficha-corte-precio { font-size: 14px; font-weight: 800; color: var(--accent); }
+
+    .fila-ubicacion { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+    .texto-ubicacion { font-size: 13px; color: var(--text-main); line-height: 1.45; }
+    .texto-ubicacion span { display: block; color: var(--text-muted); font-size: 12px; margin-top: 2px; }
+    a.btn-maps { background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent-ring); }
+    a.btn-maps:hover { background: var(--accent); color: var(--accent-text); transform: translateY(-2px); box-shadow: 0 8px 20px var(--accent-soft); }
+
+    .cabecera-pantalla { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+    .paso-titulo { display: flex; align-items: center; gap: 9px; font-size: 16px; font-weight: 700; margin: 0; }
+    .paso-num {
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      background: var(--accent);
+      color: var(--accent-text);
+      font-size: 12px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 12px var(--accent-soft);
+    }
+
+    .resumen-eleccion {
+      margin-bottom: 14px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: var(--bg-soft);
+      border: 1px solid var(--border-color);
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+    .resumen-eleccion strong { color: var(--text-main); }
+
+    .selector-calendario-tres-dias {
+      background: var(--bg-soft);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 16px;
+    }
+    .barra-mes-anio {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 10px 14px;
+      margin-bottom: 12px;
+    }
+    .titulo-mes-anio { font-size: 14px; font-weight: 800; letter-spacing: 0.9px; text-transform: uppercase; color: var(--text-main); }
+    .titulo-mes-anio span { color: var(--accent); font-weight: 600; margin-left: 4px; }
+    .btn-flecha-mes { background: var(--bg-soft); color: var(--text-main); border: 1px solid var(--border-color); padding: 6px 11px; border-radius: 8px; font-size: 14px; }
+    .btn-flecha-mes:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+    .btn-flecha-mes:disabled { opacity: 0.35; }
+
+    .tira-dias { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+    .tira-dias-peluquero { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .dia-pill {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 14px;
+      padding: 11px 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      color: var(--text-main);
+    }
+    .dia-pill.habilitado:hover { transform: translateY(-2px); border-color: var(--accent); box-shadow: 0 8px 18px var(--accent-soft); }
+    .dia-pill.seleccionado { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 1px var(--accent), 0 0 16px var(--accent-soft); }
+    .dia-pill.bloqueado-ventana { border-style: dashed; border-color: rgba(148, 163, 184, 0.35); opacity: 0.45; background: rgba(15, 23, 42, 0.35); }
+    .dia-numero { font-size: 17px; font-weight: 800; line-height: 1.1; }
+    .dia-pill.seleccionado .dia-numero { color: var(--accent); }
+    .dia-nombre { font-size: 11px; font-weight: 700; letter-spacing: 0.5px; color: var(--text-muted); text-transform: uppercase; }
+    .dia-sub { font-size: 10px; font-weight: 700; color: var(--ok); }
+    .dia-pill.bloqueado-ventana .dia-sub { color: #94a3b8; }
+
+    /* Lista vertical de servicios con foto específica al lado */
+    .grid-servicios {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+    .tarjeta-servicio {
+      text-align: left;
+      background: var(--bg-soft);
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      padding: 14px 16px;
+      border-radius: 14px;
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      width: 100%;
+    }
+    .tarjeta-servicio:hover:not(:disabled) {
+      transform: translateY(-2px);
+      border-color: var(--accent);
+      box-shadow: 0 10px 22px var(--accent-soft);
+    }
+    .tarjeta-servicio .srv-estado { transition: transform 0.2s var(--ease-out), color 0.2s var(--ease-out); }
+    .tarjeta-servicio:hover:not(:disabled) .srv-estado { transform: translateX(3px); color: var(--accent); }
+    .tarjeta-servicio.seleccionado {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      box-shadow: 0 0 0 1px var(--accent), 0 0 18px var(--accent-soft);
+    }
+    .srv-contenido { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+    .srv-nombre { font-size: 16px; font-weight: 700; }
+    .srv-precio { font-size: 16px; font-weight: 800; color: var(--accent); }
+    .srv-estado { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+    .srv-foto-ejemplo {
+      width: 84px;
+      height: 84px;
+      object-fit: cover;
+      border-radius: 12px;
+      border: 1px solid var(--accent-ring);
+      flex-shrink: 0;
+      background: var(--bg-card);
+      cursor: pointer;
+    }
+
+    /* Visibilidad de mechas/global y gestores de imágenes por servicio */
+    .panel-fotos-servicio {
+      background: var(--bg-soft);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .panel-fotos-servicio h3 { margin: 0 0 6px; font-size: 15px; color: var(--accent); }
+    .panel-fotos-servicio p { margin: 0 0 12px; font-size: 12px; color: var(--text-muted); line-height: 1.45; }
+    .visibilidad-tintes-fila {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+    }
+    .visibilidad-tintes-fila label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .fila-selector-servicio {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .fila-selector-servicio select { flex: 1; min-width: 210px; }
+    .preview-servicio-actual {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+      padding: 10px;
+      border-radius: 12px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+    }
+    .preview-servicio-actual img {
+      width: 82px;
+      height: 82px;
+      object-fit: cover;
+      border-radius: 10px;
+      border: 1px solid var(--accent-ring);
+      cursor: pointer;
+    }
+    .banco-imagenes-grid {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+    .item-banco-img {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 6px;
+    }
+    .item-banco-img img {
+      width: 68px;
+      height: 68px;
+      object-fit: cover;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .btn-asignar-mini {
+      padding: 5px 8px;
+      font-size: 11px;
+      border-radius: 8px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid var(--accent-ring);
+    }
+
+    .grilla-horarios { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .slot-hora {
+      background: var(--bg-slot);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 13px 15px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      color: var(--text-main);
+      text-align: left;
+    }
+    .slot-hora.libre:hover:not(:disabled) { transform: translateY(-2px); border-color: var(--accent); box-shadow: 0 8px 18px var(--accent-soft); }
+    .slot-hora.libre:hover:not(:disabled) .estado-libre { transform: translateX(2px); }
+    .slot-hora.elegido { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 1px var(--accent), 0 0 16px var(--accent-soft); }
+    .slot-hora.ocupado { opacity: 0.5; cursor: default; }
+    .hora-texto { font-size: 15px; font-weight: 700; }
+    .estado-pill { font-size: 12px; font-weight: 700; transition: transform 0.2s var(--ease-out); }
+    .estado-libre { color: var(--ok); }
+    .estado-ocupado { color: #94a3b8; }
+
+    .tarjeta-peluquero-turno {
+      background: var(--bg-slot);
+      border: 1px solid var(--border-color);
+      border-left: 5px solid var(--ok);
+      border-radius: 12px;
+      padding: 13px 15px;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 12px;
+      transition: transform 0.2s var(--ease-out), border-color 0.2s var(--ease-out);
+    }
+    .tarjeta-peluquero-turno:hover { transform: translateY(-2px); }
+    .tarjeta-peluquero-turno.reservado { border-left-color: var(--danger); background: rgba(244, 63, 94, 0.08); }
+    .tarjeta-peluquero-turno.reservado.aprobado { border-left-color: var(--confirm-green); background: rgba(34, 197, 94, 0.08); }
+    .tarjeta-peluquero-turno.bloqueado { border-left-color: #64748b; background: rgba(100, 116, 139, 0.14); }
+
+    .sena-pill { display: inline-block; margin-top: 6px; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+    .sena-pendiente { background: rgba(251, 191, 36, 0.16); color: var(--warn); border: 1px solid rgba(251, 191, 36, 0.4); }
+    .sena-confirmada { background: rgba(34, 197, 94, 0.16); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.45); }
+
+    .mini-comprobante { margin-top: 8px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .mini-comprobante img {
+      width: 68px;
+      height: 68px;
+      object-fit: cover;
+      border-radius: 8px;
+      border: 1px solid var(--accent-ring);
+      cursor: pointer;
+      transition: transform 0.2s var(--ease-out), border-color 0.2s var(--ease-out);
+    }
+    .mini-comprobante img:hover { transform: scale(1.06); border-color: var(--accent); }
+
+    .panel-sena { background: var(--bg-soft); border: 1px solid var(--border-color); border-radius: 16px; padding: 16px; }
+    .grid-datos { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 14px; }
+    .caja-sena { background: var(--bg-card); border: 1px solid var(--accent-ring); border-radius: 12px; padding: 14px; margin-bottom: 14px; }
+    .caja-sena-titulo { font-size: 14px; font-weight: 800; color: var(--accent); margin-bottom: 4px; }
+    .caja-sena-texto { font-size: 13px; color: var(--text-muted); margin-bottom: 12px; }
+
+    .bloque-captura {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 12px;
+      padding: 12px;
+      border-radius: 10px;
+      background: var(--bg-soft);
+      border: 1px dashed var(--accent-ring);
+      transition: border-color 0.2s var(--ease-out);
+    }
+    .bloque-captura:hover { border-color: var(--accent); }
+    .bloque-captura label.lbl-archivo { font-size: 13px; font-weight: 700; color: var(--text-main); }
+    .vista-previa-captura { display: none; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 6px; }
+    .vista-previa-captura.visible { display: flex; animation: entrarPantalla 0.24s var(--ease-out); }
+    .vista-previa-captura img { max-width: 150px; max-height: 150px; border-radius: 10px; border: 1px solid var(--accent-ring); object-fit: cover; }
+
+    .btn-confirmar-principal {
+      width: 100%;
+      justify-content: center;
+      padding: 13px 16px;
+      font-size: 14px;
+      background: var(--accent);
+      color: var(--accent-text);
+      box-shadow: 0 0 20px var(--accent-soft);
+    }
+    .btn-confirmar-principal:hover { background: var(--accent-hover); transform: translateY(-2px); box-shadow: 0 10px 24px var(--accent-ring); }
+
+    .btn-reservar { background: var(--accent); color: var(--accent-text); }
+    .btn-cancelar { background: var(--danger); color: #fff; }
+    .btn-bloquear { background: #334155; color: #f8fafc; }
+    .btn-guardar-config { background: var(--accent); color: var(--accent-text); }
+    .btn-confirmar-sena { background: #16a34a; color: #fff; }
+    a.btn-wsp { background: #06b6d4; color: #04101a; }
+
+    .acciones { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+
+    .aviso-estado {
+      margin-bottom: 14px;
+      padding: 11px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      display: none;
+      border: 1px solid var(--accent-ring);
+      background: var(--accent-soft);
+      color: var(--text-main);
+    }
+    .aviso-estado.visible { display: block; animation: entrarAviso 0.24s var(--ease-out); }
+    .aviso-estado.confirmado-verde { border-color: var(--confirm-green-ring); background: var(--confirm-green-soft); color: #86efac; font-weight: 700; }
+    .aviso-estado.error-rojo { border-color: var(--error-red-ring); background: var(--error-red-soft); color: #fca5a5; font-weight: 700; }
+    body.tema-claro .aviso-estado.confirmado-verde { color: #15803d; background: rgba(34, 197, 94, 0.14); border-color: rgba(21, 128, 61, 0.45); }
+    body.tema-claro .aviso-estado.error-rojo { color: #b91c1c; background: rgba(239, 68, 68, 0.14); border-color: rgba(185, 28, 28, 0.45); }
+
+    /* Separado de la esquina inferior para no superponerse con Powered by Netlify */
+    .wsp-flotante {
+      position: fixed;
+      right: 18px;
+      bottom: 58px;
+      z-index: 900;
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 11px 16px;
+      border-radius: 999px;
+      background: var(--wsp-green);
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 13px;
+      text-decoration: none;
+      box-shadow: 0 12px 28px rgba(37, 211, 102, 0.35), 0 0 0 2px rgba(255, 255, 255, 0.16);
+      transition: transform 0.2s var(--ease-out), background-color 0.2s var(--ease-out), box-shadow 0.22s var(--ease-out);
+    }
+    .wsp-flotante:hover {
+      background: var(--wsp-green-hover);
+      transform: translateY(-3px) scale(1.02);
+      box-shadow: 0 16px 32px rgba(37, 211, 102, 0.48), 0 0 0 2px rgba(255, 255, 255, 0.24);
+    }
+    .wsp-flotante:active { transform: scale(0.95); }
+    .wsp-svg { width: 20px; height: 20px; flex-shrink: 0; display: block; }
+
+    .modal-login, .modal-imagen {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 17, 0.84);
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 1000;
+    }
+    .modal-login.activo, .modal-imagen.activo { display: flex; }
+    .tarjeta-login {
+      width: 100%;
+      max-width: 380px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 20px;
+      animation: entrarModal 0.24s var(--ease-out);
+    }
+    .tarjeta-imagen {
+      width: 100%;
+      max-width: 520px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 16px;
+      text-align: center;
+      animation: entrarModal 0.24s var(--ease-out);
+    }
+    .tarjeta-imagen img { max-width: 100%; max-height: 70vh; border-radius: 10px; margin-bottom: 12px; }
+    .tarjeta-login h3 { margin: 0 0 6px; font-size: 18px; }
+    .tarjeta-login p { margin: 0 0 14px; font-size: 13px; color: var(--text-muted); }
+    .campo-login { display: flex; flex-direction: column; gap: 5px; margin-bottom: 12px; font-size: 13px; font-weight: 600; }
+    .acciones-login { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+    .btn-secundario { background: var(--bg-soft); color: var(--text-main); border: 1px solid var(--border-color); }
+    .error-login { color: #fb7185; font-size: 13px; min-height: 18px; }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .contenedor { padding: 18px 14px; border-radius: 16px; }
+      .vitrina-cortes { grid-template-columns: 1fr; }
+      .grid-servicios { grid-template-columns: 1fr; }
+      .grid-datos { grid-template-columns: 1fr; }
+      .grilla-horarios { grid-template-columns: 1fr; }
+      .tira-dias-peluquero { grid-template-columns: repeat(3, 1fr); }
+      .wsp-flotante span.wsp-texto { display: none; }
+      .wsp-flotante { width: 52px; height: 52px; bottom: 58px; padding: 0; justify-content: center; }
+      .wsp-svg { width: 24px; height: 24px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="contenedor">
+    <div class="encabezado">
+      <h1 id="tituloLocal">Peluquería Estilo</h1>
+      <span id="badgeModo" class="badge">Cliente</span>
+    </div>
+    <p id="descripcionVista" class="subtitulo-marca">Reservá tu turno en pocos pasos: servicio, horario y seña.</p>
+
+    <div class="barra-vistas">
+      <div class="grupo-vistas">
+        <button id="btnVistaCliente" class="btn-vista activa" onclick="cambiarVista('cliente')">Vista Cliente</button>
+        <button id="btnVistaPeluquero" class="btn-vista" onclick="cambiarVista('peluquero')">Vista Peluquero</button>
+      </div>
+      <div class="grupo-peluquero">
+        <button id="btnConfig" class="btn-config" onclick="toggleConfig()">Configurar Local</button>
+        <button id="btnReset" class="btn-reset" onclick="reiniciarDia()">Reiniciar Día</button>
+        <button id="btnBloquearVista" class="btn-bloquear-vista" onclick="bloquearVistaPeluquero()">Salir / Cerrar Sesión</button>
+      </div>
+    </div>
+
+    <div id="avisoEstado" class="aviso-estado"></div>
+
+    <section id="panelConfig" class="panel-config">
+      <h3>Personalizar esta peluquería</h3>
+      <div class="grid-config">
+        <label class="campo-config">
+          Nombre del local
+          <input type="text" id="cfgNombre" />
+        </label>
+        <label class="campo-config">
+          Hora apertura (0-23, ej: 8 o 10)
+          <input type="number" id="cfgInicio" min="0" max="23" />
+        </label>
+        <label class="campo-config">
+          Hora cierre (1-24, ej: 20 o 23)
+          <input type="number" id="cfgFin" min="1" max="24" />
+        </label>
+        <label class="campo-config">
+          Intervalo de turnos
+          <select id="cfgIntervalo">
+            <option value="30" selected>30 minutos (media hora)</option>
+            <option value="45">45 minutos</option>
+            <option value="60">60 minutos</option>
+          </select>
+        </label>
+        <label class="campo-config">
+          Estilo visual
+          <select id="cfgTema">
+            <option value="oscuro">Azul Eléctrico / Cian</option>
+            <option value="claro">Celeste Claro</option>
+            <option value="violeta">Índigo / Cian</option>
+          </select>
+        </label>
+        <label class="campo-config">
+          Monto de seña ($)
+          <input type="number" id="cfgSena" min="0" step="500" />
+        </label>
+        <label class="campo-config">
+          Alias / CBU para seña
+          <input type="text" id="cfgAlias" placeholder="ej: estilo.barber.mp" />
+        </label>
+        <div class="campo-config">
+          <span>WhatsApp del local</span>
+          <div class="grupo-whatsapp">
+            <select id="cfgPaisWhatsapp" class="select-pais-wsp" aria-label="Código de país WhatsApp del local">
+              <option value="54" selected>+54 AR</option>
+              <option value="598">+598 UY</option>
+              <option value="56">+56 CL</option>
+              <option value="55">+55 BR</option>
+              <option value="595">+595 PY</option>
+              <option value="591">+591 BO</option>
+              <option value="57">+57 CO</option>
+              <option value="52">+52 MX</option>
+              <option value="34">+34 ES</option>
+              <option value="1">+1 US</option>
+            </select>
+            <input
+              type="tel"
+              id="cfgWhatsapp"
+              class="input-numero-wsp"
+              inputmode="numeric"
+              pattern="[0-9]*"
+              oninput="sanearInputWhatsapp(this)"
+              placeholder="ej: 1155667788"
+            />
+          </div>
+        </div>
+        <label class="campo-config">
+          Dirección del local
+          <input type="text" id="cfgDireccion" placeholder="ej: Av. San Martín 1450" />
+        </label>
+        <label class="campo-config">
+          Link de Google Maps (opcional)
+          <input type="url" id="cfgMapsUrl" placeholder="https://maps.google.com/?q=..." />
+        </label>
+      </div>
+      <label class="campo-config" style="margin-bottom: 12px;">
+        Servicios (separados por coma)
+        <input type="text" id="cfgServicios" />
+      </label>
+      <button class="btn-guardar-config" onclick="guardarConfiguracion()">Guardar cambios</button>
+    </section>
+
+    <section id="flujoCliente">
+      <div id="pantallaPortada" class="pantalla activa">
+        <div class="portada-hero">
+          <h2 id="portadaTitulo">Peluquería Estilo — Turnos Online</h2>
+          <p id="portadaSubtitulo">Elegí tu servicio, reservá tu horario en segundos y enviá el comprobante de la seña para asegurar tu lugar.</p>
+          <button type="button" class="btn-sacar-turno" onclick="irAPantalla('servicio')">Sacar turno</button>
+        </div>
+
+        <div class="seccion-portada">
+          <h3>Cortes y servicios</h3>
+          <div id="vitrinaCortes" class="vitrina-cortes"></div>
+        </div>
+
+        <div class="seccion-portada">
+          <h3>Ubicación, horarios y consultas</h3>
+          <div class="fila-ubicacion">
+            <div class="texto-ubicacion">
+              <strong id="textoDireccionLocal">Dirección a confirmar</strong>
+              <span id="textoHorarioAtencion">Turnos cada 30 min de 08:00 a 20:00 · Seña para reservar tu horario</span>
+            </div>
+            <a id="linkGoogleMaps" class="btn-maps" href="https://maps.google.com/" target="_blank" rel="noopener">
+              Abrir en Google Maps
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <div id="pantallaServicio" class="pantalla">
+        <div class="cabecera-pantalla">
+          <h2 class="paso-titulo"><span class="paso-num">1</span> Elegí tu servicio</h2>
+          <button type="button" class="btn-secundario" onclick="irAPantalla('portada')">Volver</button>
+        </div>
+        <div id="gridServicios" class="grid-servicios"></div>
+      </div>
+
+      <div id="pantallaHorario" class="pantalla">
+        <div class="cabecera-pantalla">
+          <h2 class="paso-titulo"><span class="paso-num">2</span> Seleccioná el día y horario</h2>
+          <button type="button" class="btn-secundario" onclick="irAPantalla('servicio')">Cambiar servicio</button>
+        </div>
+        <div id="resumenServicioPantalla" class="resumen-eleccion"></div>
+
+        <div class="selector-calendario-tres-dias">
+          <div class="barra-mes-anio">
+            <button type="button" id="btnMesAnterior" class="btn-flecha-mes" onclick="desplazarTiraDias(-1)" title="Día anterior">‹</button>
+            <div id="tituloMesAnio" class="titulo-mes-anio">DICIEMBRE <span>2026</span></div>
+            <button type="button" id="btnMesSiguiente" class="btn-flecha-mes" onclick="desplazarTiraDias(1)" title="Día siguiente">›</button>
+          </div>
+          <div id="tiraDias" class="tira-dias"></div>
+        </div>
+
+        <input type="hidden" id="fechaAgenda" />
+        <div id="listaTurnos" class="grilla-horarios"></div>
+      </div>
+
+      <div id="pantallaDatosSena" class="pantalla">
+        <div class="cabecera-pantalla">
+          <h2 class="paso-titulo"><span class="paso-num">3</span> Tus datos y comprobante de seña</h2>
+          <button type="button" class="btn-secundario" onclick="irAPantalla('horario')">Cambiar horario</button>
+        </div>
+        <div id="resumenTurnoPantalla" class="resumen-eleccion"></div>
+
+        <div class="panel-sena">
+          <div class="grid-datos">
+            <input
+              type="text"
+              id="nombreCliente"
+              inputmode="text"
+              oninput="sanearInputNombre(this)"
+              placeholder="Nombre y apellido (solo texto, ej: Lucas Gómez)"
+            />
+            <div class="grupo-whatsapp">
+              <select id="codigoPaisCliente" class="select-pais-wsp" aria-label="Código de país">
+                <option value="54" selected>+54 AR</option>
+                <option value="598">+598 UY</option>
+                <option value="56">+56 CL</option>
+                <option value="55">+55 BR</option>
+                <option value="595">+595 PY</option>
+                <option value="591">+591 BO</option>
+                <option value="57">+57 CO</option>
+                <option value="52">+52 MX</option>
+                <option value="34">+34 ES</option>
+                <option value="1">+1 US</option>
+              </select>
+              <input
+                type="tel"
+                id="telefonoCliente"
+                class="input-numero-wsp"
+                inputmode="numeric"
+                pattern="[0-9]*"
+                oninput="sanearInputWhatsapp(this)"
+                placeholder="WhatsApp (ej: 1155667788)"
+              />
+            </div>
+          </div>
+
+          <div class="caja-sena">
+            <div id="tituloSena" class="caja-sena-titulo">Seña de reserva: $2.500</div>
+            <div id="detalleSena" class="caja-sena-texto">
+              Transferí la seña y adjuntá la captura del comprobante para que el local confirme el turno.
+            </div>
+
+            <div class="bloque-captura">
+              <label class="lbl-archivo" for="inputComprobanteImg">Captura de pantalla de la transferencia</label>
+              <input type="file" id="inputComprobanteImg" accept="image/*" onchange="onSeleccionarCaptura(event)" />
+              <div id="vistaPreviaCaptura" class="vista-previa-captura">
+                <img id="imgPreviaCaptura" alt="Vista previa del comprobante" />
+                <button type="button" class="btn-secundario" onclick="quitarCaptura()">Quitar captura</button>
+              </div>
+            </div>
+
+            <input type="text" id="notaComprobante" placeholder="Nota o últimos dígitos del comprobante (opcional)" style="width: 100%;" />
+          </div>
+
+          <button type="button" id="btnConfirmarReserva" class="btn-confirmar-principal" onclick="confirmarReservaCliente()">
+            Confirmar turno y enviar comprobante
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <section id="flujoPeluquero" style="display: none;">
+      <div class="panel-fotos-servicio">
+        <h3>Visibilidad de tintes e imágenes por servicio</h3>
+        <p>Corte y Corte+barba siempre se muestran. Acá podés ocultar o mostrar <strong>Corte+Mechas</strong> y <strong>Corte+Global</strong>, y elegir qué foto va en cada servicio.</p>
+
+        <div class="visibilidad-tintes-fila">
+          <label>
+            <input type="checkbox" id="chkMostrarMechas" checked onchange="guardarVisibilidadTintes()" />
+            Mostrar Corte+Mechas al cliente
+          </label>
+          <label>
+            <input type="checkbox" id="chkMostrarGlobal" checked onchange="guardarVisibilidadTintes()" />
+            Mostrar Corte+Global al cliente
+          </label>
+        </div>
+
+        <div class="fila-selector-servicio">
+          <label class="campo-config" style="flex: 1; margin: 0;">
+            Servicio a editar
+            <select id="selectServicioFoto" onchange="renderizarEditorFotosServicio()"></select>
+          </label>
+        </div>
+
+        <div class="bloque-captura" style="margin-bottom: 0;">
+          <label class="lbl-archivo" for="inputFotoServicio">Subir imagen para el servicio elegido</label>
+          <input type="file" id="inputFotoServicio" accept="image/*" onchange="onSubirFotoParaServicio(event)" />
+
+          <div id="previewServicioAsignado" class="preview-servicio-actual"></div>
+          <div id="bancoImagenesServicio" class="banco-imagenes-grid"></div>
+        </div>
+      </div>
+
+      <div class="selector-calendario-tres-dias">
+        <div class="barra-mes-anio">
+          <div id="tituloMesAnioPeluquero" class="titulo-mes-anio">DICIEMBRE <span>2026</span></div>
+          <button type="button" class="btn-vista" onclick="irAHoy()">Hoy</button>
+        </div>
+        <div id="tiraDiasPeluquero" class="tira-dias-peluquero"></div>
+      </div>
+      <div id="listaTurnosPeluquero"></div>
+    </section>
+  </main>
+
+  <a
+    id="btnWhatsappFlotante"
+    class="wsp-flotante"
+    href="https://wa.me/5491155667788"
+    target="_blank"
+    rel="noopener"
+    aria-label="Consultas por WhatsApp"
+    title="Consultas WhatsApp"
+  >
+    <svg class="wsp-svg" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <path fill="#ffffff" d="M16 3C8.82 3 3 8.82 3 16c0 2.54.73 4.91 2 6.91L3.7 28.3l5.55-1.45A12.93 12.93 0 0 0 16 29c7.18 0 13-5.82 13-13S23.18 3 16 3Zm7.57 18.42c-.32.9-1.85 1.72-2.58 1.83-.68.1-1.54.14-2.48-.16-.57-.18-1.3-.42-2.24-.82-3.94-1.7-6.51-5.67-6.71-5.93-.2-.26-1.6-2.13-1.6-4.06 0-1.93 1.01-2.88 1.37-3.27.36-.39.79-.49 1.05-.49.26 0 .52 0 .75.01.24.01.56-.09.88.67.32.78 1.1 2.68 1.2 2.88.1.2.16.43.03.69-.13.26-.2.43-.39.66-.2.23-.41.52-.59.7-.2.2-.4.41-.17.8.23.39 1.02 1.68 2.19 2.72 1.51 1.34 2.78 1.76 3.17 1.96.39.2.62.16.85-.1.23-.26.98-1.14 1.24-1.53.26-.39.52-.33.88-.2.36.13 2.28 1.08 2.67 1.27.39.2.65.29.75.46.1.16.1.95-.22 1.85Z"/>
+    </svg>
+    <span class="wsp-texto">Consultas WhatsApp</span>
+  </a>
+
+  <div id="modalLogin" class="modal-login" role="dialog" aria-modal="true" aria-labelledby="tituloLogin">
+    <form class="tarjeta-login" onsubmit="iniciarSesionPeluquero(event)">
+      <h3 id="tituloLogin">Acceso Peluquero</h3>
+      <p>Ingresá con el correo y la contraseña creados en Supabase.</p>
+      <label class="campo-login">
+        Email
+        <input type="email" id="loginEmail" required autocomplete="username" placeholder="tu@correo.com" />
+      </label>
+      <label class="campo-login">
+        Contraseña
+        <input type="password" id="loginPassword" required autocomplete="current-password" placeholder="••••••••" />
+      </label>
+      <div id="errorLogin" class="error-login"></div>
+      <div class="acciones-login">
+        <button type="button" class="btn-secundario" onclick="cerrarModalLogin()">Cancelar</button>
+        <button type="submit" id="btnSubmitLogin" class="btn-reservar">Iniciar sesión</button>
+      </div>
+    </form>
+  </div>
+
+  <div id="modalImagen" class="modal-imagen" role="dialog" aria-modal="true" onclick="cerrarModalImagen()">
+    <div class="tarjeta-imagen" onclick="event.stopPropagation()">
+      <h3 style="margin: 0 0 10px; font-size: 16px;">Vista ampliada</h3>
+      <img id="imgModalGrande" alt="Imagen ampliada" />
+      <div class="acciones-login" style="justify-content: center;">
+        <button type="button" class="btn-secundario" onclick="cerrarModalImagen()">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = "https://tujdfimhteggqighswyg.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_hCpBRmOexxttl2uWADP4xA_7jA8zixe";
+    const LOCAL_ID = "peluqueria-estilo";
+    const STORAGE_SENA_KEY = `turnos_sena_v1_${LOCAL_ID}`;
+    const STORAGE_FOTOS_SERVICIO_KEY = `fotos_por_servicio_v1_${LOCAL_ID}`;
+
+    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    const MESES_ES = [
+      "ENERO", "FEBRERO", "MARZO", "ABRIL", "MAYO", "JUNIO",
+      "JULIO", "AGOSTO", "SEPTIEMBRE", "OCTUBRE", "NOVIEMBRE", "DICIEMBRE"
+    ];
+    const DIAS_CORTOS_ES = ["DOM", "LUN", "MAR", "MIÉ", "JUE", "VIE", "SÁB"];
+
+    const FOTOS_EJEMPLO_SERVICIOS = {
+      "corte+mechas": "https://images.unsplash.com/photo-1560066984-138dadb4c035?w=300&auto=format&fit=crop",
+      "corte+global": "https://images.unsplash.com/photo-1521590832167-7bcbfaa6381f?w=300&auto=format&fit=crop",
+      "corte+barba": "https://images.unsplash.com/photo-1503951914875-452162b0f3f1?w=300&auto=format&fit=crop",
+      "corte": "https://images.unsplash.com/photo-1622286342621-4bd786c2447c?w=300&auto=format&fit=crop"
+    };
+
+    function normalizarClaveServicio(nombreSrv) {
+      return String(nombreSrv || "").toLowerCase().replace(/\s+/g, "").trim();
+    }
+
+    function cargarEstadoFotosServicios() {
+      try {
+        const raw = localStorage.getItem(STORAGE_FOTOS_SERVICIO_KEY);
+        if (!raw) {
+          return {
+            asignaciones: {},
+            banco: [],
+            visibilidad: { mechas: true, global: true }
+          };
+        }
+        const parsed = JSON.parse(raw);
+        return {
+          asignaciones: parsed && typeof parsed.asignaciones === "object" ? parsed.asignaciones : {},
+          banco: Array.isArray(parsed?.banco) ? parsed.banco : [],
+          visibilidad: {
+            mechas: parsed?.visibilidad?.mechas !== false,
+            global: parsed?.visibilidad?.global !== false
+          }
+        };
+      } catch (_) {
+        return {
+          asignaciones: {},
+          banco: [],
+          visibilidad: { mechas: true, global: true }
+        };
+      }
+    }
+
+    let estadoFotosServicios = cargarEstadoFotosServicios();
+
+    function guardarEstadoFotosServicios() {
+      try {
+        localStorage.setItem(STORAGE_FOTOS_SERVICIO_KEY, JSON.stringify(estadoFotosServicios));
+      } catch (err) {
+        console.warn("No se pudieron guardar las imágenes de servicios:", err);
+      }
+    }
+
+    function esServicioOcultoParaCliente(nombreSrv) {
+      const claveNorm = normalizarClaveServicio(nombreSrv);
+      if (claveNorm.includes("corte+mechas") && !estadoFotosServicios.visibilidad.mechas) {
+        return true;
+      }
+      if (claveNorm.includes("corte+global") && !estadoFotosServicios.visibilidad.global) {
+        return true;
+      }
+      return false;
+    }
+
+    function obtenerServiciosVisiblesCliente() {
+      return config.servicios.filter((srv) => {
+        const nombreSrv = (srv.split("-")[0] || srv).trim();
+        return !esServicioOcultoParaCliente(nombreSrv);
+      });
+    }
+
+    function guardarVisibilidadTintes() {
+      estadoFotosServicios.visibilidad = {
+        mechas: Boolean(document.getElementById("chkMostrarMechas")?.checked),
+        global: Boolean(document.getElementById("chkMostrarGlobal")?.checked)
+      };
+      if (servicioSeleccionado) {
+        const nombreActual = (servicioSeleccionado.split("-")[0] || servicioSeleccionado).trim();
+        if (esServicioOcultoParaCliente(nombreActual)) {
+          servicioSeleccionado = null;
+          actualizarTextoBotonConfirmar();
+          actualizarResumenesPantalla();
+        }
+      }
+      guardarEstadoFotosServicios();
+      renderizarPortadaExtra();
+      renderizarServicios();
+      mostrarAviso("Visibilidad de tintes actualizada para los clientes.", "verde");
+    }
+
+    function obtenerFotoDeServicio(nombreSrv) {
+      const claveNorm = normalizarClaveServicio(nombreSrv);
+      if (estadoFotosServicios.asignaciones[claveNorm]) {
+        return estadoFotosServicios.asignaciones[claveNorm];
+      }
+      const claveEjemplo = Object.keys(FOTOS_EJEMPLO_SERVICIOS).find((k) => claveNorm.includes(k));
+      return claveEjemplo ? FOTOS_EJEMPLO_SERVICIOS[claveEjemplo] : "";
+    }
+
+    const MAX_OFFSET_TIRA = 3;
+    const DIAS_RESERVA_HABILITADOS = 2;
+    const DURACION_AVISO_MS = 4000;
+
+    let vistaActual = "cliente";
+    let pantallaClienteActual = "portada";
+    let peluqueroAutenticado = false;
+    let turnosActuales = [];
+    let servicioSeleccionado = null;
+    let slotSeleccionadoId = null;
+    let capturaComprobanteDataUrl = null;
+    let offsetTiraDias = 0;
+    let temporizadorAviso = null;
+
+    function cargarEstadosSenaGuardados() {
+      try {
+        const raw = localStorage.getItem(STORAGE_SENA_KEY);
+        if (!raw) return {};
+        const parsed = JSON.parse(raw);
+        return parsed && typeof parsed === "object" ? parsed : {};
+      } catch (err) {
+        console.warn("No se pudieron leer los comprobantes guardados:", err);
+        return {};
+      }
+    }
+
+    function guardarEstadosSenaEnStorage() {
+      try {
+        localStorage.setItem(STORAGE_SENA_KEY, JSON.stringify(estadosSenaPorClave));
+      } catch (err) {
+        console.warn("No se pudo guardar el comprobante en localStorage:", err);
+      }
+    }
+
+    const estadosSenaPorClave = cargarEstadosSenaGuardados();
+
+    const configPorDefecto = {
+      nombreLocal: "Peluquería Estilo",
+      horaInicio: 8,
+      horaFin: 20,
+      intervalo: 30,
+      tema: "oscuro",
+      montoSena: 2500,
+      aliasSena: "estilo.barber.mp",
+      whatsappLocal: "5491155667788",
+      direccion: "Av. San Martín 1450",
+      mapsUrl: "",
+      servicios: ["Corte - $8.000", "Corte+barba - $11.000", "Corte+Mechas - $15.000", "Corte+Global - $17.000"]
+    };
+
+    let config = { ...configPorDefecto };
+
+    function sanearNombreTexto(valor) {
+      return String(valor || "").replace(/[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ'\-\s]/g, "");
+    }
+
+    function sanearInputNombre(inputEl) {
+      const limpio = sanearNombreTexto(inputEl.value);
+      if (inputEl.value !== limpio) inputEl.value = limpio;
+    }
+
+    function limpiarTelefonoParaWsp(tel) {
+      return String(tel || "").replace(/\D/g, "");
+    }
+
+    function sanearInputWhatsapp(inputEl) {
+      const limpio = limpiarTelefonoParaWsp(inputEl.value);
+      if (inputEl.value !== limpio) inputEl.value = limpio;
+    }
+
+    function combinarCodigoYNumero(codigoPais, numeroLocal) {
+      const cod = limpiarTelefonoParaWsp(codigoPais) || "54";
+      let num = limpiarTelefonoParaWsp(numeroLocal);
+      if (!num) return "";
+      if (num.startsWith(cod) && num.length > cod.length + 6) return num;
+      if (cod === "54" && num.startsWith("0")) num = num.slice(1);
+      return `${cod}${num}`;
+    }
+
+    function formatearFechaISO(fechaObj) {
+      const año = fechaObj.getFullYear();
+      const mes = String(fechaObj.getMonth() + 1).padStart(2, "0");
+      const dia = String(fechaObj.getDate()).padStart(2, "0");
+      return `${año}-${mes}-${dia}`;
+    }
+
+    function parsearFechaISO(isoStr) {
+      const partes = String(isoStr || "").split("-");
+      if (partes.length !== 3) return obtenerFechaHoyObj();
+      return new Date(Number(partes[0]), Number(partes[1]) - 1, Number(partes[2]), 12, 0, 0);
+    }
+
+    function obtenerFechaHoyObj() {
+      const ahora = new Date();
+      return new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate(), 12, 0, 0);
+    }
+
+    function obtenerFechaHoy() {
+      return formatearFechaISO(obtenerFechaHoyObj());
+    }
+
+    function sumarDias(fechaObj, dias) {
+      return new Date(fechaObj.getFullYear(), fechaObj.getMonth(), fechaObj.getDate() + dias, 12, 0, 0);
+    }
+
+    function estaDentroDeVentanaTresDias(isoStr) {
+      const hoy = obtenerFechaHoyObj();
+      const minIso = formatearFechaISO(hoy);
+      const maxIso = formatearFechaISO(sumarDias(hoy, DIAS_RESERVA_HABILITADOS));
+      return isoStr >= minIso && isoStr <= maxIso;
+    }
+
+    function normalizarFechaActivaAlDiaActual() {
+      const hoyIso = obtenerFechaHoy();
+      const actual = document.getElementById("fechaAgenda").value;
+      if (!actual || actual < hoyIso) {
+        offsetTiraDias = 0;
+        document.getElementById("fechaAgenda").value = hoyIso;
+      }
+      if (vistaActual === "peluquero" && actual && !estaDentroDeVentanaTresDias(actual)) {
+        document.getElementById("fechaAgenda").value = hoyIso;
+      }
+    }
+
+    function desplazarTiraDias(delta) {
+      const nuevoOffset = offsetTiraDias + delta;
+      if (nuevoOffset < 0 || nuevoOffset > MAX_OFFSET_TIRA) return;
+      offsetTiraDias = nuevoOffset;
+      renderizarTiraDias();
+    }
+
+    function renderizarTiraDias() {
+      const tira = document.getElementById("tiraDias");
+      const tituloMes = document.getElementById("tituloMesAnio");
+      if (!tira || !tituloMes) return;
+
+      normalizarFechaActivaAlDiaActual();
+      const fechaSeleccionada = document.getElementById("fechaAgenda").value || obtenerFechaHoy();
+      const hoy = obtenerFechaHoyObj();
+      const baseTira = sumarDias(hoy, offsetTiraDias);
+      const fechaReferenciaEncabezado = parsearFechaISO(fechaSeleccionada);
+
+      tituloMes.innerHTML = `${MESES_ES[fechaReferenciaEncabezado.getMonth()]} <span>${fechaReferenciaEncabezado.getFullYear()}</span>`;
+
+      document.getElementById("btnMesAnterior").disabled = offsetTiraDias <= 0;
+      document.getElementById("btnMesSiguiente").disabled = offsetTiraDias >= MAX_OFFSET_TIRA;
+
+      tira.innerHTML = "";
+      for (let i = 0; i < 5; i++) {
+        const d = sumarDias(baseTira, i);
+        const iso = formatearFechaISO(d);
+        const habilitado = estaDentroDeVentanaTresDias(iso);
+        const seleccionado = habilitado && iso === fechaSeleccionada;
+
+        let subEtiqueta = "Bloqueado";
+        if (i === 0 && offsetTiraDias === 0) subEtiqueta = "Hoy";
+        else if (i === 1 && offsetTiraDias === 0) subEtiqueta = "Mañana";
+        else if (i === 2 && offsetTiraDias === 0) subEtiqueta = "Pasado";
+        else if (habilitado) subEtiqueta = "Disponible";
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `dia-pill ${habilitado ? "habilitado" : "bloqueado-ventana"} ${seleccionado ? "seleccionado" : ""}`;
+        btn.disabled = !habilitado;
+        btn.title = habilitado ? `Elegir ${iso}` : "Solo se pueden elegir horarios para hoy y los próximos 2 días";
+
+        btn.onclick = () => {
+          if (!habilitado) return;
+          document.getElementById("fechaAgenda").value = iso;
+          slotSeleccionadoId = null;
+          cargarYRenderizar();
+        };
+
+        btn.innerHTML = `
+          <span class="dia-numero">${d.getDate()}</span>
+          <span class="dia-nombre">${DIAS_CORTOS_ES[d.getDay()]}</span>
+          <span class="dia-sub">${subEtiqueta}</span>
+        `;
+        tira.appendChild(btn);
+      }
+
+      renderizarTiraDiasPeluquero();
+    }
+
+    function renderizarTiraDiasPeluquero() {
+      const tiraP = document.getElementById("tiraDiasPeluquero");
+      const tituloMesP = document.getElementById("tituloMesAnioPeluquero");
+      if (!tiraP || !tituloMesP) return;
+
+      const fechaSeleccionada = document.getElementById("fechaAgenda").value || obtenerFechaHoy();
+      const hoy = obtenerFechaHoyObj();
+      const fechaReferencia = parsearFechaISO(fechaSeleccionada);
+      tituloMesP.innerHTML = `${MESES_ES[fechaReferencia.getMonth()]} <span>${fechaReferencia.getFullYear()}</span>`;
+
+      const etiquetasTresDias = ["Hoy", "Mañana", "Pasado mañana"];
+      tiraP.innerHTML = "";
+
+      for (let i = 0; i <= DIAS_RESERVA_HABILITADOS; i++) {
+        const d = sumarDias(hoy, i);
+        const iso = formatearFechaISO(d);
+        const seleccionado = iso === fechaSeleccionada;
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `dia-pill habilitado ${seleccionado ? "seleccionado" : ""}`;
+        btn.onclick = () => {
+          document.getElementById("fechaAgenda").value = iso;
+          slotSeleccionadoId = null;
+          cargarYRenderizar();
+        };
+
+        btn.innerHTML = `
+          <span class="dia-sub">${etiquetasTresDias[i]}</span>
+          <span class="dia-numero">${d.getDate()}</span>
+          <span class="dia-nombre">${DIAS_CORTOS_ES[d.getDay()]}</span>
+        `;
+        tiraP.appendChild(btn);
+      }
+    }
+
+    function actualizarEnlaceWhatsappFlotante() {
+      const linkWsp = document.getElementById("btnWhatsappFlotante");
+      if (!linkWsp) return;
+      const numero = limpiarTelefonoParaWsp(config.whatsappLocal || configPorDefecto.whatsappLocal);
+      const mensaje = `Hola ${config.nombreLocal}! Te escribo por una consulta.`;
+      linkWsp.href = `https://wa.me/${numero}?text=${encodeURIComponent(mensaje)}`;
+    }
+
+    function ocultarAviso() {
+      if (temporizadorAviso) {
+        clearTimeout(temporizadorAviso);
+        temporizadorAviso = null;
+      }
+      const el = document.getElementById("avisoEstado");
+      if (!el) return;
+      el.classList.remove("visible", "confirmado-verde", "error-rojo");
+      el.textContent = "";
+    }
+
+    function mostrarAviso(texto, estilo = "info", duracionMs = DURACION_AVISO_MS) {
+      if (temporizadorAviso) {
+        clearTimeout(temporizadorAviso);
+        temporizadorAviso = null;
+      }
+      const el = document.getElementById("avisoEstado");
+      el.classList.remove("visible", "confirmado-verde", "error-rojo");
+      void el.offsetWidth;
+      el.textContent = texto;
+      if (estilo === "verde") el.classList.add("confirmado-verde");
+      if (estilo === "rojo") el.classList.add("error-rojo");
+      el.classList.add("visible");
+
+      if (duracionMs > 0) {
+        temporizadorAviso = setTimeout(() => {
+          ocultarAviso();
+        }, duracionMs);
+      }
+    }
+
+    function irAPantalla(nombrePantalla) {
+      ocultarAviso();
+      pantallaClienteActual = nombrePantalla;
+      const pantallas = {
+        portada: document.getElementById("pantallaPortada"),
+        servicio: document.getElementById("pantallaServicio"),
+        horario: document.getElementById("pantallaHorario"),
+        datos: document.getElementById("pantallaDatosSena")
+      };
+
+      Object.entries(pantallas).forEach(([clave, el]) => {
+        const activa = clave === nombrePantalla;
+        el.classList.remove("activa");
+        if (activa) {
+          void el.offsetWidth;
+          el.classList.add("activa");
+        }
+      });
+
+      if (nombrePantalla === "horario") {
+        normalizarFechaActivaAlDiaActual();
+        const actual = document.getElementById("fechaAgenda").value || obtenerFechaHoy();
+        if (!estaDentroDeVentanaTresDias(actual)) {
+          document.getElementById("fechaAgenda").value = obtenerFechaHoy();
+          offsetTiraDias = 0;
+          cargarYRenderizar();
+        } else {
+          renderizarTiraDias();
+        }
+      }
+
+      actualizarResumenesPantalla();
+      actualizarEnlaceWhatsappFlotante();
+    }
+
+    function actualizarResumenesPantalla() {
+      const fecha = document.getElementById("fechaAgenda").value || obtenerFechaHoy();
+      const turno = turnosActuales.find((t) => t.id === slotSeleccionadoId);
+      const srvTexto = servicioSeleccionado || "Sin elegir";
+
+      const resSrv = document.getElementById("resumenServicioPantalla");
+      if (resSrv) {
+        resSrv.innerHTML = `Servicio elegido: <strong>${srvTexto}</strong> · Ventana activa: <strong>hoy y próximos 2 días</strong>`;
+      }
+
+      const resTurno = document.getElementById("resumenTurnoPantalla");
+      if (resTurno) {
+        const horaTexto = turno ? turno.hora : "Sin elegir";
+        resTurno.innerHTML = `Servicio: <strong>${srvTexto}</strong> · Día: <strong>${fecha}</strong> · Horario: <strong>${horaTexto}</strong>`;
+      }
+    }
+
+    function construirUrlMaps() {
+      const urlGuardada = (config.mapsUrl || "").trim();
+      if (urlGuardada) return urlGuardada;
+      const consulta = `${config.direccion || ""} ${config.nombreLocal || ""}`.trim();
+      return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(consulta || "barberia")}`;
+    }
+
+    function renderizarPortadaExtra() {
+      const vitrina = document.getElementById("vitrinaCortes");
+      vitrina.innerHTML = "";
+
+      const serviciosVisibles = obtenerServiciosVisiblesCliente();
+      serviciosVisibles.forEach((srv, idx) => {
+        const partes = srv.split("-");
+        const nombreSrv = partes[0] ? partes[0].trim() : srv;
+        const precioSrv = partes.slice(1).join("-").trim();
+
+        const card = document.createElement("div");
+        card.className = "ficha-corte";
+        card.innerHTML = `
+          <span class="ficha-corte-tag">Servicio #${idx + 1}</span>
+          <span class="ficha-corte-nombre">${nombreSrv}</span>
+          ${precioSrv ? `<span class="ficha-corte-precio">${precioSrv}</span>` : ""}
+        `;
+        vitrina.appendChild(card);
+      });
+
+      const dirEl = document.getElementById("textoDireccionLocal");
+      dirEl.textContent = config.direccion ? config.direccion : "Consultá la dirección al reservar";
+
+      const horEl = document.getElementById("textoHorarioAtencion");
+      const hIni = `${String(config.horaInicio).padStart(2, "0")}:00`;
+      const hFin = `${String(config.horaFin).padStart(2, "0")}:00`;
+      const montoSena = Number(config.montoSena ?? 2500).toLocaleString("es-AR");
+      horEl.textContent = `Turnos cada ${config.intervalo} min de ${hIni} a ${hFin} · Seña: $${montoSena}`;
+
+      document.getElementById("linkGoogleMaps").href = construirUrlMaps();
+    }
+
+    function aplicarTema(tema) {
+      document.body.classList.remove("tema-claro", "tema-violeta");
+      if (tema === "claro") document.body.classList.add("tema-claro");
+      if (tema === "violeta") document.body.classList.add("tema-violeta");
+    }
+
+    function generarHorasDesdeConfig() {
+      const horas = [];
+      const paso = Number(config.intervalo) > 0 ? Number(config.intervalo) : 30;
+      let minutosActuales = Number(config.horaInicio) * 60;
+      const minutosFin = Number(config.horaFin) * 60;
+
+      while (minutosActuales < minutosFin) {
+        const hh = String(Math.floor(minutosActuales / 60)).padStart(2, "0");
+        const mm = String(minutosActuales % 60).padStart(2, "0");
+        horas.push(`${hh}:${mm}`);
+        minutosActuales += paso;
+      }
+      return horas;
+    }
+
+    function renderizarServicios() {
+      const grid = document.getElementById("gridServicios");
+      if (!grid) return;
+      grid.innerHTML = "";
+
+      const serviciosVisibles = obtenerServiciosVisiblesCliente();
+      serviciosVisibles.forEach((srv) => {
+        const partes = srv.split("-");
+        const nombreSrv = partes[0] ? partes[0].trim() : srv;
+        const precioSrv = partes.slice(1).join("-").trim();
+        const esSel = srv === servicioSeleccionado;
+        const fotoSrc = obtenerFotoDeServicio(nombreSrv);
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `tarjeta-servicio ${esSel ? "seleccionado" : ""}`;
+        btn.onclick = () => {
+          servicioSeleccionado = srv;
+          renderizarServicios();
+          actualizarTextoBotonConfirmar();
+          irAPantalla("horario");
+        };
+
+        btn.innerHTML = `
+          <div class="srv-contenido">
+            <span class="srv-nombre">${nombreSrv}</span>
+            ${precioSrv ? `<span class="srv-precio">${precioSrv}</span>` : ""}
+            <span class="srv-estado">${esSel ? "Seleccionado · Ir a horarios →" : "Elegir servicio →"}</span>
+          </div>
+          ${fotoSrc ? `<img class="srv-foto-ejemplo" src="${fotoSrc}" alt="Foto de ${nombreSrv}" onclick="event.stopPropagation(); abrirModalImagen('${fotoSrc}')" title="Tocar para agrandar" />` : ""}
+        `;
+        grid.appendChild(btn);
+      });
+    }
+
+    function poblarSelectServiciosFoto() {
+      const sel = document.getElementById("selectServicioFoto");
+      if (!sel) return;
+      const valorPrevio = sel.value;
+      sel.innerHTML = "";
+
+      config.servicios.forEach((srv) => {
+        const nombreSrv = (srv.split("-")[0] || srv).trim();
+        const claveNorm = normalizarClaveServicio(nombreSrv);
+        const opt = document.createElement("option");
+        opt.value = claveNorm;
+        opt.textContent = nombreSrv;
+        sel.appendChild(opt);
+      });
+
+      if (valorPrevio && Array.from(sel.options).some((o) => o.value === valorPrevio)) {
+        sel.value = valorPrevio;
+      }
+    }
+
+    function asignarImagenAServicio(claveNorm, dataUrl) {
+      if (!claveNorm || !dataUrl) return;
+      estadoFotosServicios.asignaciones[claveNorm] = dataUrl;
+      if (!estadoFotosServicios.banco.includes(dataUrl)) {
+        estadoFotosServicios.banco.unshift(dataUrl);
+        estadoFotosServicios.banco = estadoFotosServicios.banco.slice(0, 12);
+      }
+      guardarEstadoFotosServicios();
+      renderizarEditorFotosServicio();
+      renderizarServicios();
+    }
+
+    function quitarImagenDeServicio() {
+      const sel = document.getElementById("selectServicioFoto");
+      if (!sel || !sel.value) return;
+      delete estadoFotosServicios.asignaciones[sel.value];
+      guardarEstadoFotosServicios();
+      renderizarEditorFotosServicio();
+      renderizarServicios();
+      mostrarAviso("Se quitó la imagen personalizada de este servicio.", "verde");
+    }
+
+    function renderizarEditorFotosServicio() {
+      const chkMechas = document.getElementById("chkMostrarMechas");
+      const chkGlobal = document.getElementById("chkMostrarGlobal");
+      if (chkMechas) chkMechas.checked = estadoFotosServicios.visibilidad.mechas !== false;
+      if (chkGlobal) chkGlobal.checked = estadoFotosServicios.visibilidad.global !== false;
+
+      poblarSelectServiciosFoto();
+      const sel = document.getElementById("selectServicioFoto");
+      const previewEl = document.getElementById("previewServicioAsignado");
+      const bancoEl = document.getElementById("bancoImagenesServicio");
+      if (!sel || !previewEl || !bancoEl) return;
+
+      const claveNorm = sel.value;
+      const nombreVisible = sel.options[sel.selectedIndex]?.textContent || claveNorm;
+      const fotoActual = obtenerFotoDeServicio(nombreVisible);
+      const tienePersonalizada = Boolean(estadoFotosServicios.asignaciones[claveNorm]);
+
+      previewEl.innerHTML = fotoActual
+        ? `
+          <img src="${fotoActual}" alt="Foto de ${nombreVisible}" onclick="abrirModalImagen('${fotoActual}')" title="Tocar para agrandar" />
+          <div style="display:flex;flex-direction:column;gap:6px;">
+            <strong style="font-size:13px;">${nombreVisible}</strong>
+            <span style="font-size:12px;color:var(--text-muted);">${tienePersonalizada ? "Foto personalizada asignada" : "Usando foto por defecto"}</span>
+            ${tienePersonalizada ? `<button type="button" class="btn-secundario" onclick="quitarImagenDeServicio()">Quitar foto asignada</button>` : ""}
+          </div>
+        `
+        : `<span style="font-size:12px;color:var(--text-muted);">Sin foto asignada a ${nombreVisible} todavía.</span>`;
+
+      bancoEl.innerHTML = "";
+      (estadoFotosServicios.banco || []).forEach((src, idx) => {
+        const item = document.createElement("div");
+        item.className = "item-banco-img";
+        item.innerHTML = `
+          <img src="${src}" alt="Foto guardada ${idx + 1}" onclick="abrirModalImagen('${src}')" title="Tocar para agrandar" />
+          <button type="button" class="btn-asignar-mini" onclick="asignarImagenAServicio('${claveNorm}', '${src}'); mostrarAviso('Foto asignada a ${nombreVisible}.', 'verde')">Poner en ${nombreVisible}</button>
+        `;
+        bancoEl.appendChild(item);
+      });
+    }
+
+    async function onSubirFotoParaServicio(event) {
+      const archivo = event.target.files && event.target.files[0];
+      if (!archivo) return;
+      const sel = document.getElementById("selectServicioFoto");
+      if (!sel || !sel.value) return;
+
+      const claveNorm = sel.value;
+      const nombreVisible = sel.options[sel.selectedIndex]?.textContent || claveNorm;
+
+      try {
+        const comprimida = await comprimirImagenDataUrl(archivo, 700, 0.72);
+        asignarImagenAServicio(claveNorm, comprimida);
+        event.target.value = "";
+        mostrarAviso(`Imagen guardada específicamente en ${nombreVisible}.`, "verde");
+      } catch (err) {
+        console.error(err);
+        mostrarAviso("No se pudo cargar la imagen para el servicio.", "rojo");
+      }
+    }
+
+    function actualizarInfoSena() {
+      const montoFormateado = Number(config.montoSena ?? 2500).toLocaleString("es-AR");
+      document.getElementById("tituloSena").textContent = `Seña de reserva: $${montoFormateado}`;
+      document.getElementById("detalleSena").textContent =
+        `Transferí la seña al alias "${config.aliasSena || "consultar al local"}" y subí la captura para que el local confirme el turno.`;
+      actualizarTextoBotonConfirmar();
+    }
+
+    function actualizarTextoBotonConfirmar() {
+      const btn = document.getElementById("btnConfirmarReserva");
+      const montoFormateado = Number(config.montoSena ?? 2500).toLocaleString("es-AR");
+      const horaLabel = slotSeleccionadoId
+        ? (turnosActuales.find((t) => t.id === slotSeleccionadoId)?.hora || "")
+        : "";
+      btn.textContent = horaLabel
+        ? `Confirmar turno (${horaLabel}) y enviar comprobante ($${montoFormateado})`
+        : `Confirmar turno y enviar comprobante ($${montoFormateado})`;
+    }
+
+    function comprimirImagenDataUrl(file, maxAncho = 900, calidad = 0.72) {
+      return new Promise((resolve, reject) => {
+        const lector = new FileReader();
+        lector.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            let ancho = img.width;
+            let alto = img.height;
+            if (ancho > maxAncho) {
+              alto = Math.round((alto * maxAncho) / ancho);
+              ancho = maxAncho;
+            }
+            const canvas = document.createElement("canvas");
+            canvas.width = ancho;
+            canvas.height = alto;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, ancho, alto);
+            resolve(canvas.toDataURL("image/jpeg", calidad));
+          };
+          img.onerror = reject;
+          img.src = lector.result;
+        };
+        lector.onerror = reject;
+        lector.readAsDataURL(file);
+      });
+    }
+
+    async function onSeleccionarCaptura(event) {
+      const archivo = event.target.files && event.target.files[0];
+      if (!archivo) {
+        quitarCaptura();
+        return;
+      }
+      try {
+        capturaComprobanteDataUrl = await comprimirImagenDataUrl(archivo);
+        document.getElementById("imgPreviaCaptura").src = capturaComprobanteDataUrl;
+        document.getElementById("vistaPreviaCaptura").classList.add("visible");
+      } catch (err) {
+        console.error(err);
+        mostrarAviso("No se pudo leer la captura de pantalla. Probá con otra imagen.", "rojo");
+      }
+    }
+
+    function quitarCaptura() {
+      capturaComprobanteDataUrl = null;
+      document.getElementById("inputComprobanteImg").value = "";
+      document.getElementById("imgPreviaCaptura").removeAttribute("src");
+      document.getElementById("vistaPreviaCaptura").classList.remove("visible");
+    }
+
+    function abrirModalImagen(src) {
+      if (!src) return;
+      document.getElementById("imgModalGrande").src = src;
+      document.getElementById("modalImagen").classList.add("activo");
+    }
+
+    function cerrarModalImagen() {
+      document.getElementById("modalImagen").classList.remove("activo");
+    }
+
+    function aplicarConfigEnPantalla() {
+      aplicarTema(config.tema);
+      document.getElementById("tituloLocal").textContent = config.nombreLocal;
+      document.getElementById("portadaTitulo").textContent = `${config.nombreLocal} — Turnos Online`;
+      document.title = `Turnos - ${config.nombreLocal}`;
+
+      document.getElementById("cfgNombre").value = config.nombreLocal;
+      document.getElementById("cfgInicio").value = config.horaInicio;
+      document.getElementById("cfgFin").value = config.horaFin;
+      document.getElementById("cfgIntervalo").value = String(config.intervalo);
+      document.getElementById("cfgTema").value = config.tema;
+      document.getElementById("cfgSena").value = config.montoSena ?? 2500;
+      document.getElementById("cfgAlias").value = config.aliasSena ?? "";
+      const wspLimpio = limpiarTelefonoParaWsp(config.whatsappLocal ?? configPorDefecto.whatsappLocal);
+      document.getElementById("cfgPaisWhatsapp").value = "54";
+      document.getElementById("cfgWhatsapp").value = wspLimpio.startsWith("54") ? wspLimpio.slice(2) : wspLimpio;
+      document.getElementById("cfgDireccion").value = config.direccion ?? "";
+      document.getElementById("cfgMapsUrl").value = config.mapsUrl ?? "";
+      document.getElementById("cfgServicios").value = config.servicios.join(", ");
+
+      renderizarPortadaExtra();
+      renderizarServicios();
+      renderizarEditorFotosServicio();
+      renderizarTiraDias();
+      actualizarInfoSena();
+      actualizarResumenesPantalla();
+      actualizarEnlaceWhatsappFlotante();
+    }
+
+    async function cargarConfigNube() {
+      const [baseRes, extraRes] = await Promise.all([
+        db.from("config_locales").select("*").eq("local_id", LOCAL_ID).maybeSingle(),
+        db.from("config_locales_extra").select("*").eq("local_id", LOCAL_ID).maybeSingle()
+      ]);
+
+      if (baseRes.error) console.error(baseRes.error);
+      if (extraRes.error) console.error(extraRes.error);
+
+      const data = baseRes.data;
+      const extra = extraRes.data;
+
+      config = {
+        nombreLocal: data?.nombre_local || configPorDefecto.nombreLocal,
+        horaInicio: Number.isFinite(Number(data?.hora_inicio)) ? Number(data.hora_inicio) : configPorDefecto.horaInicio,
+        horaFin: Number.isFinite(Number(data?.hora_fin)) ? Number(data.hora_fin) : configPorDefecto.horaFin,
+        intervalo: Number.isFinite(Number(data?.intervalo)) ? Number(data.intervalo) : configPorDefecto.intervalo,
+        tema: data?.tema || configPorDefecto.tema,
+        montoSena: extra && Number.isFinite(Number(extra.monto_sena)) ? Number(extra.monto_sena) : configPorDefecto.montoSena,
+        aliasSena: extra?.alias_sena ?? configPorDefecto.aliasSena,
+        whatsappLocal: extra?.whatsapp_local || configPorDefecto.whatsappLocal,
+        direccion: extra?.direccion ?? configPorDefecto.direccion,
+        mapsUrl: extra?.maps_url ?? configPorDefecto.mapsUrl,
+        servicios: Array.isArray(data?.servicios) ? data.servicios : configPorDefecto.servicios
+      };
+
+      aplicarConfigEnPantalla();
+    }
+
+    function toggleConfig() {
+      const panel = document.getElementById("panelConfig");
+      panel.style.display = panel.style.display === "block" ? "none" : "block";
+    }
+
+    async function sincronizarHorariosVentanaConConfig() {
+      const hoy = obtenerFechaHoyObj();
+      const horasNuevas = generarHorasDesdeConfig();
+
+      for (let i = 0; i <= DIAS_RESERVA_HABILITADOS; i++) {
+        const fechaIso = formatearFechaISO(sumarDias(hoy, i));
+        const { data: existentes, error } = await db
+          .from("turnos_agenda")
+          .select("*")
+          .eq("local_id", LOCAL_ID)
+          .eq("fecha", fechaIso)
+          .order("slot_id", { ascending: true });
+
+        if (error) {
+          console.error(error);
+          continue;
+        }
+
+        const mapaPorHora = new Map();
+        (existentes || []).forEach((row) => {
+          if (row.estado !== "libre") mapaPorHora.set(row.hora, row);
+        });
+
+        await db.from("turnos_agenda").delete().eq("local_id", LOCAL_ID).eq("fecha", fechaIso);
+
+        const reconstruidos = horasNuevas.map((hora, idx) => {
+          const preservado = mapaPorHora.get(hora);
+          return {
+            local_id: LOCAL_ID,
+            fecha: fechaIso,
+            slot_id: idx + 1,
+            hora,
+            servicio: preservado ? preservado.servicio : null,
+            estado: preservado ? preservado.estado : "libre",
+            cliente: preservado ? preservado.cliente : null,
+            telefono: preservado ? preservado.telefono : null
+          };
+        });
+
+        if (reconstruidos.length > 0) {
+          await db.from("turnos_agenda").insert(reconstruidos);
+        }
+      }
+    }
+
+    async function guardarConfiguracion() {
+      if (!peluqueroAutenticado) {
+        abrirModalLogin();
+        return;
+      }
+
+      const nombre = document.getElementById("cfgNombre").value.trim();
+      const inicio = Number(document.getElementById("cfgInicio").value);
+      const fin = Number(document.getElementById("cfgFin").value);
+      const intervalo = Number(document.getElementById("cfgIntervalo").value);
+      const tema = document.getElementById("cfgTema").value;
+      const montoSena = Number(document.getElementById("cfgSena").value || 0);
+      const aliasSena = document.getElementById("cfgAlias").value.trim();
+      const codPaisLocal = document.getElementById("cfgPaisWhatsapp").value;
+      const numLocal = limpiarTelefonoParaWsp(document.getElementById("cfgWhatsapp").value);
+      const whatsappLocal = combinarCodigoYNumero(codPaisLocal, numLocal) || configPorDefecto.whatsappLocal;
+      const direccion = document.getElementById("cfgDireccion").value.trim();
+      const mapsUrl = document.getElementById("cfgMapsUrl").value.trim();
+      const serviciosRaw = document.getElementById("cfgServicios").value
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
+
+      if (!nombre || Number.isNaN(inicio) || Number.isNaN(fin) || fin <= inicio || serviciosRaw.length === 0) {
+        mostrarAviso("Revisá los datos: nombre, rango horario (hora cierre mayor a apertura) y al menos un servicio.", "rojo");
+        return;
+      }
+
+      config = {
+        nombreLocal: nombre,
+        horaInicio: inicio,
+        horaFin: fin,
+        intervalo,
+        tema,
+        montoSena,
+        aliasSena,
+        whatsappLocal,
+        direccion,
+        mapsUrl,
+        servicios: serviciosRaw
+      };
+
+      const [resBase, resExtra] = await Promise.all([
+        db.from("config_locales").upsert({
+          local_id: LOCAL_ID,
+          nombre_local: config.nombreLocal,
+          hora_inicio: config.horaInicio,
+          hora_fin: config.horaFin,
+          intervalo: config.intervalo,
+          tema: config.tema,
+          servicios: config.servicios
+        }),
+        db.from("config_locales_extra").upsert({
+          local_id: LOCAL_ID,
+          monto_sena: config.montoSena,
+          alias_sena: config.aliasSena,
+          whatsapp_local: config.whatsappLocal,
+          direccion: config.direccion,
+          maps_url: config.mapsUrl,
+          actualizado_en: new Date().toISOString()
+        })
+      ]);
+
+      if (resBase.error || resExtra.error) {
+        mostrarAviso("Error al guardar configuración en Supabase. Verificá la tabla config_locales_extra.", "rojo");
+        console.error(resBase.error || resExtra.error);
+        return;
+      }
+
+      await sincronizarHorariosVentanaConConfig();
+      aplicarConfigEnPantalla();
+      document.getElementById("panelConfig").style.display = "none";
+      await cargarYRenderizar();
+
+      mostrarAviso(
+        `Guardado en la nube (${String(inicio).padStart(2, "0")}:00 a ${String(fin).padStart(2, "0")}:00 · Seña $${Number(montoSena).toLocaleString("es-AR")}).`,
+        "verde"
+      );
+    }
+
+    function irAHoy() {
+      const hoy = obtenerFechaHoy();
+      offsetTiraDias = 0;
+      document.getElementById("fechaAgenda").value = hoy;
+      cargarYRenderizar();
+    }
+
+    async function obtenerTurnosDeFecha(fecha) {
+      const { data, error } = await db
+        .from("turnos_agenda")
+        .select("*")
+        .eq("local_id", LOCAL_ID)
+        .eq("fecha", fecha)
+        .order("slot_id", { ascending: true });
+
+      if (error) {
+        console.error(error);
+        return [];
+      }
+
+      if (data && data.length > 0) {
+        return data.map((row) => ({
+          id: row.slot_id,
+          hora: row.hora,
+          servicio: row.servicio,
+          estado: row.estado,
+          cliente: row.cliente,
+          telefono: row.telefono
+        }));
+      }
+
+      const nuevos = generarHorasDesdeConfig().map((hora, index) => ({
+        local_id: LOCAL_ID,
+        fecha,
+        slot_id: index + 1,
+        hora,
+        servicio: null,
+        estado: "libre",
+        cliente: null,
+        telefono: null
+      }));
+
+      await db.from("turnos_agenda").insert(nuevos);
+      return nuevos.map((n) => ({
+        id: n.slot_id,
+        hora: n.hora,
+        servicio: n.servicio,
+        estado: n.estado,
+        cliente: n.cliente,
+        telefono: n.telefono
+      }));
+    }
+
+    async function actualizarTurnoEnNube(fecha, turno) {
+      const { error } = await db
+        .from("turnos_agenda")
+        .update({
+          estado: turno.estado,
+          cliente: turno.cliente,
+          telefono: turno.telefono,
+          servicio: turno.servicio
+        })
+        .eq("local_id", LOCAL_ID)
+        .eq("fecha", fecha)
+        .eq("slot_id", turno.id);
+
+      if (error) {
+        mostrarAviso("No se pudo actualizar el turno en la nube.", "rojo");
+        console.error(error);
+        return false;
+      }
+      return true;
+    }
+
+    function abrirModalLogin() {
+      document.getElementById("errorLogin").textContent = "";
+      document.getElementById("loginPassword").value = "";
+      document.getElementById("modalLogin").classList.add("activo");
+      document.getElementById("loginEmail").focus();
+    }
+
+    function cerrarModalLogin() {
+      document.getElementById("modalLogin").classList.remove("activo");
+    }
+
+    async function iniciarSesionPeluquero(event) {
+      event.preventDefault();
+      const email = document.getElementById("loginEmail").value.trim();
+      const password = document.getElementById("loginPassword").value;
+      const errorEl = document.getElementById("errorLogin");
+      const btnSubmit = document.getElementById("btnSubmitLogin");
+
+      errorEl.textContent = "";
+      btnSubmit.disabled = true;
+      btnSubmit.textContent = "Ingresando...";
+
+      const { error } = await db.auth.signInWithPassword({ email, password });
+
+      btnSubmit.disabled = false;
+      btnSubmit.textContent = "Iniciar sesión";
+
+      if (error) {
+        errorEl.textContent = "Correo o contraseña incorrectos.";
+        console.error(error);
+        return;
+      }
+
+      peluqueroAutenticado = true;
+      cerrarModalLogin();
+      aplicarEstadoVista("peluquero");
+    }
+
+    async function bloquearVistaPeluquero() {
+      await db.auth.signOut();
+      peluqueroAutenticado = false;
+      aplicarEstadoVista("cliente");
+    }
+
+    function aplicarEstadoVista(nuevaVista) {
+      ocultarAviso();
+      vistaActual = nuevaVista;
+      const esPeluquero = vistaActual === "peluquero";
+
+      document.getElementById("btnVistaCliente").classList.toggle("activa", !esPeluquero);
+      document.getElementById("btnVistaPeluquero").classList.toggle("activa", esPeluquero);
+      document.getElementById("btnReset").style.display = esPeluquero ? "inline-block" : "none";
+      document.getElementById("btnConfig").style.display = esPeluquero ? "inline-block" : "none";
+      document.getElementById("btnBloquearVista").style.display = esPeluquero ? "inline-block" : "none";
+      if (!esPeluquero) document.getElementById("panelConfig").style.display = "none";
+
+      document.getElementById("flujoCliente").style.display = esPeluquero ? "none" : "block";
+      document.getElementById("flujoPeluquero").style.display = esPeluquero ? "block" : "none";
+
+      const badge = document.getElementById("badgeModo");
+      badge.textContent = esPeluquero ? "Peluquero" : "Cliente";
+      badge.classList.toggle("peluquero", esPeluquero);
+
+      renderizarEditorFotosServicio();
+      renderizarTiraDiasPeluquero();
+      dibujarTurnos();
+    }
+
+    function cambiarVista(nuevaVista) {
+      if (nuevaVista === "peluquero" && !peluqueroAutenticado) {
+        abrirModalLogin();
+        return;
+      }
+      aplicarEstadoVista(nuevaVista);
+    }
+
+    function claveTurno(fecha, id) {
+      return `${fecha}__${id}`;
+    }
+
+    async function confirmarTurnoPeluquero(id) {
+      if (!peluqueroAutenticado) {
+        abrirModalLogin();
+        return;
+      }
+      const fecha = document.getElementById("fechaAgenda").value || obtenerFechaHoy();
+      const turno = turnosActuales.find((t) => t.id === id);
+      if (!turno || turno.estado !== "reservado") return;
+
+      const clave = claveTurno(fecha, id);
+      const actual = estadosSenaPorClave[clave] || {};
+      estadosSenaPorClave[clave] = {
+        ...actual,
+        estadoSena: "confirmada"
+      };
+      guardarEstadosSenaEnStorage();
+      dibujarTurnos();
+      mostrarAviso(`Turno de las ${turno.hora} confirmado.`, "verde");
+    }
+
+    async function cargarYRenderizar() {
+      normalizarFechaActivaAlDiaActual();
+      const fecha = document.getElementById("fechaAgenda").value || obtenerFechaHoy();
+      turnosActuales = await obtenerTurnosDeFecha(fecha);
+      if (slotSeleccionadoId && !turnosActuales.some((t) => t.id === slotSeleccionadoId && t.estado === "libre")) {
+        slotSeleccionadoId = null;
+      }
+      renderizarTiraDias();
+      actualizarTextoBotonConfirmar();
+      actualizarResumenesPantalla();
+      actualizarEnlaceWhatsappFlotante();
+      dibujarTurnos();
+    }
+
+    function dibujarTurnos() {
+      const fecha = document.getElementById("fechaAgenda").value || obtenerFechaHoy();
+      const diaHabilitadoCliente = estaDentroDeVentanaTresDias(fecha);
+      const grillaCliente = document.getElementById("listaTurnos");
+      const listaPeluquero = document.getElementById("listaTurnosPeluquero");
+      grillaCliente.innerHTML = "";
+      listaPeluquero.innerHTML = "";
+
+      turnosActuales.forEach((turno) => {
+        const esLibre = turno.estado === "libre" && diaHabilitadoCliente;
+        const esElegido = slotSeleccionadoId === turno.id && esLibre;
+
+        const btnSlot = document.createElement("button");
+        btnSlot.type = "button";
+        btnSlot.className = `slot-hora ${esLibre ? "libre" : "ocupado"} ${esElegido ? "elegido" : ""}`;
+        btnSlot.disabled = !esLibre;
+        btnSlot.onclick = () => {
+          if (!esLibre) return;
+          slotSeleccionadoId = turno.id;
+          actualizarTextoBotonConfirmar();
+          actualizarEnlaceWhatsappFlotante();
+          dibujarTurnos();
+          irAPantalla("datos");
+        };
+        const estadoTexto = !diaHabilitadoCliente
+          ? "Fuera de rango"
+          : (turno.estado === "libre" ? (esElegido ? "Elegido ✓" : "Disponible →") : "No disponible");
+
+        btnSlot.innerHTML = `
+          <span class="hora-texto">${turno.hora}</span>
+          <span class="estado-pill ${esLibre ? "estado-libre" : "estado-ocupado"}">
+            ${estadoTexto}
+          </span>
+        `;
+        grillaCliente.appendChild(btnSlot);
+
+        const infoSena = estadosSenaPorClave[claveTurno(fecha, turno.id)] || {};
+        const estaConfirmado = turno.estado === "reservado" && infoSena.estadoSena === "confirmada";
+
+        const divP = document.createElement("div");
+        divP.className = `tarjeta-peluquero-turno ${turno.estado} ${estaConfirmado ? "aprobado" : ""}`;
+        let textoP = "";
+        let accionesP = "";
+        let extraSena = "";
+
+        if (turno.estado === "libre") {
+          textoP = `<strong>${turno.hora}</strong> - Libre`;
+          accionesP = `<button type="button" class="btn-bloquear" onclick="bloquear(${turno.id})">Bloquear</button>`;
+        } else if (turno.estado === "reservado") {
+          const telLimpio = limpiarTelefonoParaWsp(turno.telefono);
+          const telTexto = telLimpio ? `+${telLimpio}` : "Sin número de WhatsApp";
+          textoP = `<strong>${turno.hora}</strong> - ${turno.servicio || "Turno"} | <strong>${turno.cliente || "Cliente"}</strong> (${telTexto})`;
+
+          const etiquetaSena = estaConfirmado
+            ? `<span class="sena-pill sena-confirmada">Turno confirmado</span>`
+            : `<span class="sena-pill sena-pendiente">Pendiente de revisión</span>`;
+
+          const miniaturaHtml = infoSena.imagen
+            ? `<div class="mini-comprobante"><img src="${infoSena.imagen}" alt="Comprobante" onclick="abrirModalImagen('${infoSena.imagen}')" title="Tocar para agrandar" /><span style="font-size:12px;color:var(--text-muted);">Tocá la captura para verla grande</span></div>`
+            : "";
+
+          extraSena = `${etiquetaSena}${miniaturaHtml}`;
+
+          const btnWsp = telLimpio.length >= 8
+            ? `<a class="btn-wsp" href="https://wa.me/${telLimpio}" target="_blank" rel="noopener">WhatsApp</a>`
+            : "";
+          accionesP = `
+            <button type="button" class="btn-confirmar-sena" onclick="confirmarTurnoPeluquero(${turno.id})">Confirmar turno</button>
+            <button type="button" class="btn-cancelar" onclick="cancelar(${turno.id})">Cancelar turno</button>
+            ${btnWsp}
+          `;
+        } else {
+          textoP = `<strong>${turno.hora}</strong> - Bloqueado`;
+          accionesP = `<button type="button" class="btn-bloquear" onclick="cancelar(${turno.id})">Desbloquear</button>`;
+        }
+
+        divP.innerHTML = `<div>${textoP}${extraSena}</div><div class="acciones">${accionesP}</div>`;
+        listaPeluquero.appendChild(divP);
+      });
+    }
+
+    async function confirmarReservaCliente() {
+      const fecha = document.getElementById("fechaAgenda").value || obtenerFechaHoy();
+      const inputNombre = document.getElementById("nombreCliente");
+      const selectPais = document.getElementById("codigoPaisCliente");
+      const inputTel = document.getElementById("telefonoCliente");
+
+      sanearInputNombre(inputNombre);
+      sanearInputWhatsapp(inputTel);
+
+      const cliente = inputNombre.value.trim();
+      const codigoPais = selectPais.value;
+      const numeroSolo = limpiarTelefonoParaWsp(inputTel.value);
+      const telefono = combinarCodigoYNumero(codigoPais, numeroSolo);
+      const nota = document.getElementById("notaComprobante").value.trim();
+
+      if (!estaDentroDeVentanaTresDias(fecha)) {
+        mostrarAviso("Solo podés reservar turnos para hoy y los próximos 2 días.", "rojo");
+        irAPantalla("horario");
+        return;
+      }
+      if (!servicioSeleccionado) {
+        mostrarAviso("Primero elegí un servicio.", "rojo");
+        irAPantalla("servicio");
+        return;
+      }
+      if (!slotSeleccionadoId) {
+        mostrarAviso("Seleccioná un horario disponible.", "rojo");
+        irAPantalla("horario");
+        return;
+      }
+      if (!cliente || cliente.length < 2) {
+        mostrarAviso("Ingresá un nombre y apellido válido (solo texto, sin números).", "rojo");
+        inputNombre.focus();
+        return;
+      }
+      if (!numeroSolo || numeroSolo.length < 7 || telefono.length < 9) {
+        mostrarAviso("Ingresá un número de WhatsApp válido (solo dígitos, sin letras).", "rojo");
+        inputTel.focus();
+        return;
+      }
+      if (Number(config.montoSena ?? 2500) > 0 && !capturaComprobanteDataUrl && !nota) {
+        mostrarAviso("Adjuntá la captura del comprobante de la transferencia o escribí una nota.", "rojo");
+        return;
+      }
+
+      const turno = turnosActuales.find((t) => t.id === slotSeleccionadoId);
+      if (!turno || turno.estado !== "libre") {
+        mostrarAviso("Ese horario ya no está disponible.", "rojo");
+        return;
+      }
+
+      const detalleComprobante = nota ? ` [Comprobante: ${nota}]` : (capturaComprobanteDataUrl ? " [Captura enviada]" : "");
+      turno.estado = "reservado";
+      turno.cliente = `${cliente}${detalleComprobante}`;
+      turno.telefono = telefono;
+      turno.servicio = servicioSeleccionado;
+
+      const ok = await actualizarTurnoEnNube(fecha, turno);
+      if (!ok) return;
+
+      estadosSenaPorClave[claveTurno(fecha, turno.id)] = {
+        estadoSena: "pendiente",
+        imagen: capturaComprobanteDataUrl || null
+      };
+      guardarEstadosSenaEnStorage();
+
+      const horaConfirmada = turno.hora;
+      const servicioConfirmado = servicioSeleccionado;
+
+      inputNombre.value = "";
+      selectPais.value = "54";
+      inputTel.value = "";
+      document.getElementById("notaComprobante").value = "";
+      quitarCaptura();
+      slotSeleccionadoId = null;
+      servicioSeleccionado = null;
+
+      dibujarTurnos();
+      actualizarTextoBotonConfirmar();
+      actualizarEnlaceWhatsappFlotante();
+      irAPantalla("portada");
+      mostrarAviso(
+        `Turno confirmado para las ${horaConfirmada} (${servicioConfirmado}). Comprobante enviado para revisión.`,
+        vistaActual === "cliente" ? "verde" : "info"
+      );
+    }
+
+    async function bloquear(id) {
+      if (!peluqueroAutenticado) {
+        abrirModalLogin();
+        return;
+      }
+      const fecha = document.getElementById("fechaAgenda").value || obtenerFechaHoy();
+      const turno = turnosActuales.find((t) => t.id === id);
+      if (!turno || turno.estado !== "libre") return;
+
+      turno.estado = "bloqueado";
+      turno.cliente = null;
+      turno.telefono = null;
+      turno.servicio = null;
+
+      await actualizarTurnoEnNube(fecha, turno);
+      dibujarTurnos();
+    }
+
+    async function cancelar(id) {
+      if (!peluqueroAutenticado) {
+        abrirModalLogin();
+        return;
+      }
+      const fecha = document.getElementById("fechaAgenda").value || obtenerFechaHoy();
+      const turno = turnosActuales.find((t) => t.id === id);
+      if (!turno) return;
+
+      delete estadosSenaPorClave[claveTurno(fecha, id)];
+      guardarEstadosSenaEnStorage();
+
+      turno.estado = "libre";
+      turno.cliente = null;
+      turno.telefono = null;
+      turno.servicio = null;
+
+      await actualizarTurnoEnNube(fecha, turno);
+      dibujarTurnos();
+    }
+
+    async function reiniciarDia() {
+      if (!peluqueroAutenticado) {
+        abrirModalLogin();
+        return;
+      }
+      const fecha = document.getElementById("fechaAgenda").value || obtenerFechaHoy();
+      if (!confirm(`¿Seguro que querés reiniciar todos los turnos del ${fecha}?`)) return;
+
+      turnosActuales.forEach((t) => {
+        delete estadosSenaPorClave[claveTurno(fecha, t.id)];
+      });
+      guardarEstadosSenaEnStorage();
+
+      await db.from("turnos_agenda").delete().eq("local_id", LOCAL_ID).eq("fecha", fecha);
+      await cargarYRenderizar();
+    }
+
+    (async function iniciar() {
+      const { data } = await db.auth.getSession();
+      peluqueroAutenticado = Boolean(data && data.session);
+
+      const hoy = obtenerFechaHoy();
+      document.getElementById("fechaAgenda").value = hoy;
+
+      await cargarConfigNube();
+      renderizarEditorFotosServicio();
+      await cargarYRenderizar();
+      if (peluqueroAutenticado) {
+        aplicarEstadoVista("peluquero");
+      }
+    })();
+  </script>
+</body>
+</html>
