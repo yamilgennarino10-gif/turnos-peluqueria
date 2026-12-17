@@ -2474,6 +2474,19 @@
       if (peluqueroAutenticado) {
         aplicarEstadoVista("peluquero");
       }
+
+      const canalTurnos = db
+        .channel("cambios-turnos-peluquero")
+        .on(
+          "postgres_changes",
+          { event: "*", schema: "public", table: "turnos_agenda" },
+          async () => {
+            if (typeof peluqueroAutenticado !== "undefined" && peluqueroAutenticado) {
+              await cargarYRenderizar();
+            }
+          }
+        )
+        .subscribe();
     })();
   </script>
 </body>
