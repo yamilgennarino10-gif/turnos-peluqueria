@@ -5,6 +5,67 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Turnos Peluquería - Nube</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+  <script>
+    const ONESIGNAL_APP_ID = "46d71b43-c2d4-48c8-b738-59d6cf6be525";
+
+    window.OneSignalDeferred = window.OneSignalDeferred || [];
+    OneSignalDeferred.push(async function (OneSignal) {
+      await OneSignal.init({
+        appId: ONESIGNAL_APP_ID,
+        allowLocalhostAsSecureOrigin: true,
+      });
+      await actualizarEstadoNotificacionesPeluquero();
+    });
+
+    async function actualizarEstadoNotificacionesPeluquero() {
+      const estadoEl = document.getElementById("estadoNotificacionesPeluquero");
+      if (!estadoEl) return;
+
+      window.OneSignalDeferred = window.OneSignalDeferred || [];
+      OneSignalDeferred.push(async function (OneSignal) {
+        const permiso = OneSignal.Notifications.permission;
+        const suscripto = OneSignal.User.PushSubscription.optedIn;
+
+        if (permiso && suscripto) {
+          estadoEl.textContent = "Notificaciones push activas en este dispositivo.";
+          estadoEl.style.color = "var(--confirm-green)";
+        } else if (permiso === false) {
+          estadoEl.textContent = "Permiso bloqueado en el navegador. Habilitalo en la configuración del sitio.";
+          estadoEl.style.color = "#fb7185";
+        } else {
+          estadoEl.textContent = "Notificaciones desactivadas en este dispositivo.";
+          estadoEl.style.color = "var(--text-muted)";
+        }
+      });
+    }
+
+    async function activarNotificacionesPeluquero() {
+      window.OneSignalDeferred = window.OneSignalDeferred || [];
+      OneSignalDeferred.push(async function (OneSignal) {
+        try {
+          await OneSignal.Notifications.requestPermission();
+          await OneSignal.User.addTag("rol", "peluquero");
+          if (typeof LOCAL_ID !== "undefined" && LOCAL_ID) {
+            await OneSignal.User.addTag("local_id", String(LOCAL_ID));
+          }
+          await actualizarEstadoNotificacionesPeluquero();
+          if (typeof mostrarAviso === "function") {
+            if (OneSignal.Notifications.permission) {
+              mostrarAviso("Notificaciones push activadas para este dispositivo.", "verde");
+            } else {
+              mostrarAviso("No se concedió el permiso de notificaciones.", "rojo");
+            }
+          }
+        } catch (err) {
+          console.error("Error al activar notificaciones OneSignal:", err);
+          if (typeof mostrarAviso === "function") {
+            mostrarAviso("No se pudieron activar las notificaciones.", "rojo");
+          }
+        }
+      });
+    }
+  </script>
   <style>
     :root {
       --bg-body: radial-gradient(circle at top, #09243d 0%, #050912 68%);
@@ -1077,6 +1138,17 @@
     </section>
 
     <section id="flujoPeluquero" style="display: none;">
+      <div class="panel-fotos-servicio" style="margin-bottom: 14px;">
+        <h3>Notificaciones push de turnos</h3>
+        <p>Activá las notificaciones en este dispositivo para recibir alertas cuando entre un nuevo turno reservado.</p>
+        <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+          <button type="button" id="btnActivarNotificaciones" class="btn-reservar" onclick="activarNotificacionesPeluquero()">
+            Activar notificaciones
+          </button>
+          <span id="estadoNotificacionesPeluquero" style="font-size: 13px; font-weight: 600; color: var(--text-muted);"></span>
+        </div>
+      </div>
+
       <div class="panel-fotos-servicio">
         <h3>Visibilidad de tintes e imágenes por servicio</h3>
         <p>Corte y Corte+barba siempre se muestran. Acá podés ocultar o mostrar <strong>Corte+Mechas</strong> y <strong>Corte+Global</strong>, y elegir qué foto va en cada servicio.</p>
@@ -2195,6 +2267,9 @@
       renderizarEditorFotosServicio();
       renderizarTiraDiasPeluquero();
       dibujarTurnos();
+      if (esPeluquero) {
+        actualizarEstadoNotificacionesPeluquero();
+      }
     }
 
     function cambiarVista(nuevaVista) {
