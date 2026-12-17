@@ -1594,6 +1594,7 @@
 
     function renderizarPortadaExtra() {
       const vitrina = document.getElementById("vitrinaCortes");
+      if (!vitrina) return;
       vitrina.innerHTML = "";
 
       const serviciosVisibles = obtenerServiciosVisiblesCliente();
@@ -1959,7 +1960,8 @@
             servicio: preservado ? preservado.servicio : null,
             estado: preservado ? preservado.estado : "libre",
             cliente: preservado ? preservado.cliente : null,
-            telefono: preservado ? preservado.telefono : null
+            telefono: preservado ? preservado.telefono : null,
+            estado_sena: preservado ? (preservado.estado_sena || "pendiente") : "pendiente"
           };
         });
 
@@ -2076,7 +2078,8 @@
           servicio: row.servicio,
           estado: row.estado,
           cliente: row.cliente,
-          telefono: row.telefono
+          telefono: row.telefono,
+          estadoSena: row.estado_sena || "pendiente"
         }));
       }
 
@@ -2088,7 +2091,8 @@
         servicio: null,
         estado: "libre",
         cliente: null,
-        telefono: null
+        telefono: null,
+        estado_sena: "pendiente"
       }));
 
       await db.from("turnos_agenda").insert(nuevos);
@@ -2098,7 +2102,8 @@
         servicio: n.servicio,
         estado: n.estado,
         cliente: n.cliente,
-        telefono: n.telefono
+        telefono: n.telefono,
+        estadoSena: n.estado_sena || "pendiente"
       }));
     }
 
@@ -2109,7 +2114,8 @@
           estado: turno.estado,
           cliente: turno.cliente,
           telefono: turno.telefono,
-          servicio: turno.servicio
+          servicio: turno.servicio,
+          estado_sena: turno.estadoSena || "pendiente"
         })
         .eq("local_id", LOCAL_ID)
         .eq("fecha", fecha)
@@ -2212,6 +2218,20 @@
       const turno = turnosActuales.find((t) => t.id === id);
       if (!turno || turno.estado !== "reservado") return;
 
+      const { error } = await db
+        .from("turnos_agenda")
+        .update({ estado_sena: "confirmada" })
+        .eq("local_id", LOCAL_ID)
+        .eq("fecha", fecha)
+        .eq("slot_id", id);
+
+      if (error) {
+        console.error(error);
+        mostrarAviso("No se pudo guardar la confirmación en Supabase.", "rojo");
+        return;
+      }
+
+      turno.estadoSena = "confirmada";
       const clave = claveTurno(fecha, id);
       const actual = estadosSenaPorClave[clave] || {};
       estadosSenaPorClave[clave] = {
@@ -2274,7 +2294,9 @@
         grillaCliente.appendChild(btnSlot);
 
         const infoSena = estadosSenaPorClave[claveTurno(fecha, turno.id)] || {};
-        const estaConfirmado = turno.estado === "reservado" && infoSena.estadoSena === "confirmada";
+        const estaConfirmado =
+          turno.estado === "reservado" &&
+          (turno.estadoSena === "confirmada" || infoSena.estadoSena === "confirmada");
 
         const divP = document.createElement("div");
         divP.className = `tarjeta-peluquero-turno ${turno.estado} ${estaConfirmado ? "aprobado" : ""}`;
@@ -2374,6 +2396,7 @@
       turno.cliente = `${cliente}${detalleComprobante}`;
       turno.telefono = telefono;
       turno.servicio = servicioSeleccionado;
+      turno.estadoSena = "pendiente";
 
       const ok = await actualizarTurnoEnNube(fecha, turno);
       if (!ok) return;
@@ -2393,11 +2416,9 @@
       document.getElementById("notaComprobante").value = "";
       quitarCaptura();
       slotSeleccionadoId = null;
-      servicioSeleccionado = null;
-
-      dibujarTurnos();
       actualizarTextoBotonConfirmar();
-      actualizarEnlaceWhatsappFlotante();
+      actualizarResumenesPantalla();
+
       irAPantalla("portada");
       mostrarAviso(
         `Turno confirmado para las ${horaConfirmada} (${servicioConfirmado}). Comprobante enviado para revisión.`,
@@ -2418,6 +2439,7 @@
       turno.cliente = null;
       turno.telefono = null;
       turno.servicio = null;
+      turno.estadoSena = "pendiente";
 
       await actualizarTurnoEnNube(fecha, turno);
       dibujarTurnos();
@@ -2439,6 +2461,7 @@
       turno.cliente = null;
       turno.telefono = null;
       turno.servicio = null;
+      turno.estadoSena = "pendiente";
 
       await actualizarTurnoEnNube(fecha, turno);
       dibujarTurnos();
@@ -2481,9 +2504,7 @@
           "postgres_changes",
           { event: "*", schema: "public", table: "turnos_agenda" },
           async () => {
-            if (typeof peluqueroAutenticado !== "undefined" && peluqueroAutenticado) {
-              await cargarYRenderizar();
-            }
+            await cargarYRenderizar();
           }
         )
         .subscribe();
