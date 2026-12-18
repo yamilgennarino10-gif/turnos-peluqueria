@@ -1240,6 +1240,7 @@
     const SUPABASE_URL = "https://tujdfimhteggqighswyg.supabase.co";
     const SUPABASE_ANON_KEY = "sb_publishable_hCpBRmOexxttl2uWADP4xA_7jA8zixe";
     const LOCAL_ID = "peluqueria-estilo";
+    const BUCKET_COMPROBANTES = "comprobantes";
     const STORAGE_SENA_KEY = `turnos_sena_v1_${LOCAL_ID}`;
     const STORAGE_FOTOS_SERVICIO_KEY = `fotos_por_servicio_v1_${LOCAL_ID}`;
 
@@ -1901,6 +1902,31 @@
       });
     }
 
+    async function subirComprobanteAStorage(dataUrl, fecha, slotId) {
+      if (!dataUrl) return null;
+      const res = await fetch(dataUrl);
+      const blob = await res.blob();
+      const nombreArchivo = `${LOCAL_ID}/${fecha}/slot-${slotId}-${Date.now()}.jpg`;
+
+      const { error: errorSubida } = await db.storage
+        .from(BUCKET_COMPROBANTES)
+        .upload(nombreArchivo, blob, {
+          contentType: blob.type || "image/jpeg",
+          upsert: true
+        });
+
+      if (errorSubida) {
+        console.error("Error al subir comprobante a Storage:", errorSubida);
+        return null;
+      }
+
+      const { data: urlData } = db.storage
+        .from(BUCKET_COMPROBANTES)
+        .getPublicUrl(nombreArchivo);
+
+      return urlData?.publicUrl || null;
+    }
+
     async function onSeleccionarCaptura(event) {
       const archivo = event.target.files && event.target.files[0];
       if (!archivo) {
@@ -2033,7 +2059,8 @@
             estado: preservado ? preservado.estado : "libre",
             cliente: preservado ? preservado.cliente : null,
             telefono: preservado ? preservado.telefono : null,
-            estado_sena: preservado ? (preservado.estado_sena || "pendiente") : "pendiente"
+            estado_sena: preservado ? (preservado.estado_sena || "pendiente") : "pendiente",
+            comprobante_url: preservado ? (preservado.comprobante_url || null) : null
           };
         });
 
@@ -2151,7 +2178,8 @@
           estado: row.estado,
           cliente: row.cliente,
           telefono: row.telefono,
-          estadoSena: row.estado_sena || "pendiente"
+          estadoSena: row.estado_sena || "pendiente",
+          comprobanteUrl: row.comprobante_url || null
         }));
       }
 
@@ -2164,7 +2192,8 @@
         estado: "libre",
         cliente: null,
         telefono: null,
-        estado_sena: "pendiente"
+        estado_sena: "pendiente",
+        comprobante_url: null
       }));
 
       await db.from("turnos_agenda").insert(nuevos);
@@ -2175,7 +2204,8 @@
         estado: n.estado,
         cliente: n.cliente,
         telefono: n.telefono,
-        estadoSena: n.estado_sena || "pendiente"
+        estadoSena: n.estado_sena || "pendiente",
+        comprobanteUrl: n.comprobante_url || null
       }));
     }
 
@@ -2187,7 +2217,8 @@
           cliente: turno.cliente,
           telefono: turno.telefono,
           servicio: turno.servicio,
-          estado_sena: turno.estadoSena || "pendiente"
+          estado_sena: turno.estadoSena || "pendiente",
+          comprobante_url: turno.comprobanteUrl || null
         })
         .eq("local_id", LOCAL_ID)
         .eq("fecha", fecha)
@@ -2391,8 +2422,9 @@
             ? `<span class="sena-pill sena-confirmada">Turno confirmado</span>`
             : `<span class="sena-pill sena-pendiente">Pendiente de revisión</span>`;
 
-          const miniaturaHtml = infoSena.imagen
-            ? `<div class="mini-comprobante"><img src="${infoSena.imagen}" alt="Comprobante" onclick="abrirModalImagen('${infoSena.imagen}')" title="Tocar para agrandar" /><span style="font-size:12px;color:var(--text-muted);">Tocá la captura para verla grande</span></div>`
+          const urlComprobante = turno.comprobanteUrl || infoSena.imagen || "";
+          const miniaturaHtml = urlComprobante
+            ? `<div class="mini-comprobante"><img src="${urlComprobante}" alt="Comprobante" onclick="abrirModalImagen('${urlComprobante}')" title="Tocar para agrandar" /><span style="font-size:12px;color:var(--text-muted);">Tocá la captura para verla grande</span></div>`
             : "";
 
           extraSena = `${etiquetaSena}${miniaturaHtml}`;
@@ -2466,12 +2498,18 @@
         return;
       }
 
-      const detalleComprobante = nota ? ` [Comprobante: ${nota}]` : (capturaComprobanteDataUrl ? " [Captura enviada]" : "");
+      const capturaLocal = capturaComprobanteDataUrl;
+      const comprobanteUrl = capturaLocal
+        ? await subirComprobanteAStorage(capturaLocal, fecha, turno.id)
+        : null;
+
+      const detalleComprobante = nota ? ` [Comprobante: ${nota}]` : (capturaLocal ? " [Captura enviada]" : "");
       turno.estado = "reservado";
       turno.cliente = `${cliente}${detalleComprobante}`;
       turno.telefono = telefono;
       turno.servicio = servicioSeleccionado;
       turno.estadoSena = "pendiente";
+      turno.comprobanteUrl = comprobanteUrl;
 
       const ok = await actualizarTurnoEnNube(fecha, turno);
       if (!ok) return;
@@ -2494,7 +2532,7 @@
 
       estadosSenaPorClave[claveTurno(fecha, turno.id)] = {
         estadoSena: "pendiente",
-        imagen: capturaComprobanteDataUrl || null
+        imagen: comprobanteUrl || capturaLocal || null
       };
       guardarEstadosSenaEnStorage();
 
@@ -2528,6 +2566,7 @@
       turno.telefono = null;
       turno.servicio = null;
       turno.estadoSena = "pendiente";
+      turno.comprobanteUrl = null;
 
       await actualizarTurnoEnNube(fecha, turno);
       dibujarTurnos();
@@ -2550,6 +2589,7 @@
       turno.telefono = null;
       turno.servicio = null;
       turno.estadoSena = "pendiente";
+      turno.comprobanteUrl = null;
 
       await actualizarTurnoEnNube(fecha, turno);
       dibujarTurnos();
