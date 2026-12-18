@@ -379,11 +379,135 @@
     .ficha-corte-nombre { font-size: 14px; font-weight: 700; }
     .ficha-corte-precio { font-size: 14px; font-weight: 800; color: var(--accent); }
 
-    .fila-ubicacion { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
-    .texto-ubicacion { font-size: 13px; color: var(--text-main); line-height: 1.45; min-width: 0; }
-    .texto-ubicacion span { display: block; color: var(--text-muted); font-size: 12px; margin-top: 2px; }
-    a.btn-maps { background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent-ring); }
-    a.btn-maps:hover { background: var(--accent); color: var(--accent-text); transform: translateY(-2px); box-shadow: 0 8px 20px var(--accent-soft); }
+    .horario-resumen-linea {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+      line-height: 1.45;
+    }
+
+    .tarjeta-mapa {
+      position: relative;
+      width: 100%;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid var(--accent-ring);
+      background: #e2e8f0;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.28);
+      min-width: 0;
+    }
+    .mapa-lienzo {
+      position: relative;
+      width: 100%;
+      height: 195px;
+      background:
+        linear-gradient(90deg, rgba(148, 163, 184, 0.26) 1px, transparent 1px),
+        linear-gradient(rgba(148, 163, 184, 0.26) 1px, transparent 1px),
+        linear-gradient(135deg, #f1f5f9 0%, #e2e8f0 55%, #cbd5e1 100%);
+      background-size: 36px 36px, 36px 36px, 100% 100%;
+    }
+    .mapa-respaldo-pin {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      pointer-events: none;
+      z-index: 1;
+    }
+    .pin-rojo-mapa {
+      width: 18px;
+      height: 18px;
+      border-radius: 999px;
+      background: #ef4444;
+      border: 3px solid #ffffff;
+      box-shadow: 0 4px 12px rgba(239, 68, 68, 0.55);
+    }
+    .pin-etiqueta-mapa {
+      background: rgba(15, 23, 42, 0.85);
+      color: #f8fafc;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+    .mapa-iframe {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      height: 100%;
+      border: 0;
+      display: block;
+    }
+    .mapa-enlace-superior {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      z-index: 3;
+      background: rgba(255, 255, 255, 0.94);
+      color: #1d4ed8;
+      border: 1px solid rgba(15, 23, 42, 0.14);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 800;
+      text-decoration: none;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.18);
+      transition: transform 0.18s var(--ease-out), background-color 0.2s var(--ease-out);
+    }
+    .mapa-enlace-superior:hover {
+      background: #ffffff;
+      transform: translateY(-1px);
+    }
+    .mapa-barra-inferior {
+      position: relative;
+      z-index: 3;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 11px 14px;
+      background: var(--bg-card);
+      border-top: 1px solid var(--border-color);
+      color: var(--text-main);
+      text-decoration: none;
+      min-width: 0;
+      transition: background-color 0.2s var(--ease-out);
+    }
+    .mapa-barra-inferior:hover {
+      background: var(--bg-soft);
+    }
+    .mapa-direccion-texto {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-main);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      min-width: 0;
+    }
+    .mapa-flecha-ir {
+      flex-shrink: 0;
+      width: 30px;
+      height: 30px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid var(--accent-ring);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+      font-weight: 800;
+      transition: transform 0.18s var(--ease-out), background-color 0.2s var(--ease-out), color 0.2s var(--ease-out);
+    }
+    .mapa-barra-inferior:hover .mapa-flecha-ir {
+      background: var(--accent);
+      color: var(--accent-text);
+      transform: translateX(2px);
+    }
 
     .cabecera-pantalla { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
     .paso-titulo { display: flex; align-items: center; gap: 9px; font-size: 16px; font-weight: 700; margin: 0; }
@@ -831,6 +955,7 @@
       .grid-datos { grid-template-columns: minmax(0, 1fr); gap: 8px; }
       .grilla-horarios { grid-template-columns: minmax(0, 1fr); }
       .tira-dias-peluquero { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+      .mapa-lienzo { height: 170px; }
 
       .grid-datos input,
       .grid-datos select,
@@ -1030,14 +1155,29 @@
         </div>
 
         <div class="seccion-portada">
-          <h3>Ubicación, horarios y consultas</h3>
-          <div class="fila-ubicacion">
-            <div class="texto-ubicacion">
-              <strong id="textoDireccionLocal">Dirección a confirmar</strong>
-              <span id="textoHorarioAtencion">Turnos cada 30 min de 08:00 a 20:00 · Seña para reservar tu horario</span>
+          <h3>Ubicación y horarios</h3>
+          <div id="textoHorarioAtencion" class="horario-resumen-linea">Turnos cada 30 min de 08:00 a 20:00 · Seña para reservar tu horario</div>
+          <div class="tarjeta-mapa">
+            <div class="mapa-lienzo">
+              <a id="linkGoogleMaps" class="mapa-enlace-superior" href="https://maps.google.com/" target="_blank" rel="noopener">
+                Abrir en Maps
+              </a>
+              <div class="mapa-respaldo-pin">
+                <span class="pin-rojo-mapa" aria-hidden="true"></span>
+                <span id="etiquetaPinMapa" class="pin-etiqueta-mapa">Peluquería Estilo</span>
+              </div>
+              <iframe
+                id="iframeMapaLocal"
+                class="mapa-iframe"
+                title="Ubicación del local en el mapa"
+                loading="lazy"
+                referrerpolicy="no-referrer-when-downgrade"
+                src="https://maps.google.com/maps?q=Av.%20San%20Mart%C3%ADn%201450&output=embed"
+              ></iframe>
             </div>
-            <a id="linkGoogleMaps" class="btn-maps" href="https://maps.google.com/" target="_blank" rel="noopener">
-              Abrir en Google Maps
+            <a id="linkBarraMapa" class="mapa-barra-inferior" href="https://maps.google.com/" target="_blank" rel="noopener">
+              <span id="textoDireccionLocal" class="mapa-direccion-texto">Av. San Martín 1450</span>
+              <span class="mapa-flecha-ir" aria-hidden="true">→</span>
             </a>
           </div>
         </div>
@@ -1700,6 +1840,11 @@
       return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(consulta || "barberia")}`;
     }
 
+    function construirUrlMapaEmbebido() {
+      const consulta = `${config.direccion || ""} ${config.nombreLocal || ""}`.trim() || "barberia";
+      return `https://maps.google.com/maps?q=${encodeURIComponent(consulta)}&output=embed`;
+    }
+
     function renderizarPortadaExtra() {
       const vitrina = document.getElementById("vitrinaCortes");
       if (!vitrina) return;
@@ -1721,16 +1866,31 @@
         vitrina.appendChild(card);
       });
 
+      const direccionTexto = config.direccion ? config.direccion : "Consultá la dirección al reservar";
       const dirEl = document.getElementById("textoDireccionLocal");
-      dirEl.textContent = config.direccion ? config.direccion : "Consultá la dirección al reservar";
+      if (dirEl) dirEl.textContent = direccionTexto;
+
+      const pinEl = document.getElementById("etiquetaPinMapa");
+      if (pinEl) pinEl.textContent = config.direccion || config.nombreLocal || "Ubicación del local";
 
       const horEl = document.getElementById("textoHorarioAtencion");
       const hIni = `${String(config.horaInicio).padStart(2, "0")}:00`;
       const hFin = `${String(config.horaFin).padStart(2, "0")}:00`;
       const montoSena = Number(config.montoSena ?? 2500).toLocaleString("es-AR");
-      horEl.textContent = `Turnos cada ${config.intervalo} min de ${hIni} a ${hFin} · Seña: $${montoSena}`;
+      if (horEl) {
+        horEl.textContent = `Turnos cada ${config.intervalo} min de ${hIni} a ${hFin} · Seña: $${montoSena}`;
+      }
 
-      document.getElementById("linkGoogleMaps").href = construirUrlMaps();
+      const urlMaps = construirUrlMaps();
+      const linkSuperior = document.getElementById("linkGoogleMaps");
+      if (linkSuperior) linkSuperior.href = urlMaps;
+      const linkInferior = document.getElementById("linkBarraMapa");
+      if (linkInferior) linkInferior.href = urlMaps;
+
+      const iframeMapa = document.getElementById("iframeMapaLocal");
+      if (iframeMapa) {
+        iframeMapa.src = construirUrlMapaEmbebido();
+      }
     }
 
     function aplicarTema(tema) {
