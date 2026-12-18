@@ -2476,14 +2476,27 @@
       const ok = await actualizarTurnoEnNube(fecha, turno);
       if (!ok) return;
 
+      const horaConfirmada = turno.hora;
+      const servicioConfirmado = servicioSeleccionado;
+
+      fetch("/api/notificar-turno", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          cliente,
+          hora: horaConfirmada,
+          servicio: servicioConfirmado,
+          local_id: LOCAL_ID
+        })
+      }).catch((err) => {
+        console.error("Error al disparar /api/notificar-turno:", err);
+      });
+
       estadosSenaPorClave[claveTurno(fecha, turno.id)] = {
         estadoSena: "pendiente",
         imagen: capturaComprobanteDataUrl || null
       };
       guardarEstadosSenaEnStorage();
-
-      const horaConfirmada = turno.hora;
-      const servicioConfirmado = servicioSeleccionado;
 
       inputNombre.value = "";
       selectPais.value = "54";
