@@ -1452,6 +1452,40 @@
       return new Date(fechaObj.getFullYear(), fechaObj.getMonth(), fechaObj.getDate() + dias, 12, 0, 0);
     }
 
+    function esHorarioPasadoCliente(fechaStr, horaStr, margenMinutos = 0) {
+      if (!fechaStr || !horaStr) return false;
+
+      const partesFecha = String(fechaStr).trim().split("-").map(Number);
+      const partesHora = String(horaStr).trim().split(":").map(Number);
+
+      if (partesFecha.length !== 3 || partesHora.length < 2) return false;
+
+      const [anio, mes, dia] = partesFecha;
+      const [horas, minutos] = partesHora;
+
+      if ([anio, mes, dia, horas, minutos].some(Number.isNaN)) return false;
+
+      const fechaTurno = new Date(anio, mes - 1, dia, horas, minutos, 0, 0);
+      const ahoraConMargen = new Date(Date.now() + margenMinutos * 60 * 1000);
+
+      return fechaTurno <= ahoraConMargen;
+    }
+
+    function filtrarTurnosParaCliente(turnos, fechaSeleccionada, margenMinutos = 0) {
+      if (!Array.isArray(turnos)) return [];
+      return turnos.filter(
+        (turno) => !esHorarioPasadoCliente(fechaSeleccionada, turno.hora, margenMinutos)
+      );
+    }
+
+    function bloquearSiHorarioPasado(fechaSeleccionada, horaSeleccionada, margenMinutos = 0) {
+      if (esHorarioPasadoCliente(fechaSeleccionada, horaSeleccionada, margenMinutos)) {
+        mostrarAviso("Ese horario ya pasó y ya no está disponible para reservar.", "rojo");
+        return true;
+      }
+      return false;
+    }
+
     function estaDentroDeVentanaTresDias(isoStr) {
       const hoy = obtenerFechaHoyObj();
       const minIso = formatearFechaISO(hoy);
@@ -1634,6 +1668,7 @@
           cargarYRenderizar();
         } else {
           renderizarTiraDias();
+          dibujarTurnos();
         }
       }
 
@@ -2353,7 +2388,11 @@
       normalizarFechaActivaAlDiaActual();
       const fecha = document.getElementById("fechaAgenda").value || obtenerFechaHoy();
       turnosActuales = await obtenerTurnosDeFecha(fecha);
-      if (slotSeleccionadoId && !turnosActuales.some((t) => t.id === slotSeleccionadoId && t.estado === "libre")) {
+      const turnosClienteVigentes = filtrarTurnosParaCliente(turnosActuales, fecha);
+      if (
+        slotSeleccionadoId &&
+        !turnosClienteVigentes.some((t) => t.id === slotSeleccionadoId && t.estado === "libre")
+      ) {
         slotSeleccionadoId = null;
       }
       renderizarTiraDias();
@@ -2371,7 +2410,9 @@
       grillaCliente.innerHTML = "";
       listaPeluquero.innerHTML = "";
 
-      turnosActuales.forEach((turno) => {
+      const turnosParaCliente = filtrarTurnosParaCliente(turnosActuales, fecha);
+
+      turnosParaCliente.forEach((turno) => {
         const esLibre = turno.estado === "libre" && diaHabilitadoCliente;
         const esElegido = slotSeleccionadoId === turno.id && esLibre;
 
@@ -2381,6 +2422,10 @@
         btnSlot.disabled = !esLibre;
         btnSlot.onclick = () => {
           if (!esLibre) return;
+          if (bloquearSiHorarioPasado(fecha, turno.hora)) {
+            dibujarTurnos();
+            return;
+          }
           slotSeleccionadoId = turno.id;
           actualizarTextoBotonConfirmar();
           actualizarEnlaceWhatsappFlotante();
@@ -2398,7 +2443,9 @@
           </span>
         `;
         grillaCliente.appendChild(btnSlot);
+      });
 
+      turnosActuales.forEach((turno) => {
         const infoSena = estadosSenaPorClave[claveTurno(fecha, turno.id)] || {};
         const estaConfirmado =
           turno.estado === "reservado" &&
@@ -2495,6 +2542,15 @@
       const turno = turnosActuales.find((t) => t.id === slotSeleccionadoId);
       if (!turno || turno.estado !== "libre") {
         mostrarAviso("Ese horario ya no está disponible.", "rojo");
+        return;
+      }
+
+      if (bloquearSiHorarioPasado(fecha, turno.hora)) {
+        slotSeleccionadoId = null;
+        actualizarTextoBotonConfirmar();
+        actualizarResumenesPantalla();
+        dibujarTurnos();
+        irAPantalla("horario");
         return;
       }
 
