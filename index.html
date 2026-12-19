@@ -813,7 +813,60 @@
       min-width: 0;
     }
     .caja-sena-titulo { font-size: 14px; font-weight: 800; color: var(--accent); margin-bottom: 4px; }
-    .caja-sena-texto { font-size: 13px; color: var(--text-muted); margin-bottom: 12px; }
+    .caja-sena-texto { font-size: 13px; color: var(--text-muted); margin-bottom: 10px; line-height: 1.45; }
+
+    .fila-alias-copiar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      border-radius: 10px;
+      background: var(--bg-soft);
+      border: 1px solid var(--border-color);
+      min-width: 0;
+    }
+    .alias-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+    .alias-valor-linea {
+      font-size: 13px;
+      color: var(--text-main);
+      word-break: break-word;
+    }
+    .titular-sena-linea {
+      font-size: 12px;
+      color: var(--text-muted);
+      word-break: break-word;
+    }
+    .btn-copiar-alias {
+      padding: 7px 12px;
+      font-size: 12px;
+      border-radius: 9px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid var(--accent-ring);
+      flex-shrink: 0;
+    }
+    .btn-copiar-alias:hover:not(:disabled) {
+      background: var(--accent);
+      color: var(--accent-text);
+    }
+    .btn-copiar-alias.copiado {
+      background: var(--confirm-green-soft);
+      color: #86efac;
+      border-color: var(--confirm-green-ring);
+    }
+    body.tema-claro .btn-copiar-alias.copiado {
+      color: #15803d;
+      background: rgba(34, 197, 94, 0.14);
+      border-color: rgba(21, 128, 61, 0.45);
+    }
 
     .bloque-captura {
       display: flex;
@@ -1100,6 +1153,10 @@
           Alias / CBU para seña
           <input type="text" id="cfgAlias" placeholder="ej: estilo.barber.mp" />
         </label>
+        <label class="campo-config">
+          Titular de la cuenta / alias
+          <input type="text" id="cfgTitular" placeholder="ej: Juan Pérez" />
+        </label>
         <div class="campo-config">
           <span>WhatsApp del local</span>
           <div class="grupo-whatsapp">
@@ -1257,6 +1314,16 @@
             <div id="tituloSena" class="caja-sena-titulo">Seña de reserva: $2.500</div>
             <div id="detalleSena" class="caja-sena-texto">
               Transferí la seña y adjuntá la captura del comprobante para que el local confirme el turno.
+            </div>
+
+            <div class="fila-alias-copiar">
+              <div class="alias-meta">
+                <div class="alias-valor-linea">Alias / CBU: <strong id="textoAliasSena">estilo.barber.mp</strong></div>
+                <div id="textoTitularSena" class="titular-sena-linea" style="display: none;"></div>
+              </div>
+              <button type="button" id="btnCopiarAlias" class="btn-copiar-alias" onclick="copiarAliasSena()">
+                Copiar alias
+              </button>
             </div>
 
             <div class="bloque-captura">
@@ -1501,6 +1568,7 @@
     let capturaComprobanteDataUrl = null;
     let offsetTiraDias = 0;
     let temporizadorAviso = null;
+    let temporizadorCopiadoAlias = null;
 
     function cargarEstadosSenaGuardados() {
       try {
@@ -1532,6 +1600,7 @@
       tema: "oscuro",
       montoSena: 2500,
       aliasSena: "estilo.barber.mp",
+      titularSena: "",
       whatsappLocal: "5491155667788",
       direccion: "Av. San Martín 1450",
       mapsUrl: "",
@@ -2060,10 +2129,83 @@
 
     function actualizarInfoSena() {
       const montoFormateado = Number(config.montoSena ?? 2500).toLocaleString("es-AR");
+      const aliasTexto = (config.aliasSena || "").trim() || "consultar al local";
+      const titularTexto = (config.titularSena || "").trim();
+
       document.getElementById("tituloSena").textContent = `Seña de reserva: $${montoFormateado}`;
       document.getElementById("detalleSena").textContent =
-        `Transferí la seña al alias "${config.aliasSena || "consultar al local"}" y subí la captura para que el local confirme el turno.`;
+        `Transferí la seña al alias "${aliasTexto}" y subí la captura para que el local confirme el turno.`;
+
+      const aliasEl = document.getElementById("textoAliasSena");
+      if (aliasEl) aliasEl.textContent = aliasTexto;
+
+      const titularEl = document.getElementById("textoTitularSena");
+      if (titularEl) {
+        if (titularTexto) {
+          titularEl.textContent = `Titular: ${titularTexto}`;
+          titularEl.style.display = "block";
+        } else {
+          titularEl.textContent = "";
+          titularEl.style.display = "none";
+        }
+      }
+
+      const btnCopiar = document.getElementById("btnCopiarAlias");
+      if (btnCopiar) {
+        const tieneAlias = Boolean((config.aliasSena || "").trim());
+        btnCopiar.disabled = !tieneAlias;
+        btnCopiar.title = tieneAlias ? "Copiar alias al portapapeles" : "No hay alias configurado";
+      }
+
       actualizarTextoBotonConfirmar();
+    }
+
+    async function copiarTextoPortapapeles(texto) {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+        await navigator.clipboard.writeText(texto);
+        return;
+      }
+      const tempInput = document.createElement("textarea");
+      tempInput.value = texto;
+      tempInput.setAttribute("readonly", "");
+      tempInput.style.position = "fixed";
+      tempInput.style.opacity = "0";
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      const ok = document.execCommand("copy");
+      document.body.removeChild(tempInput);
+      if (!ok) {
+        throw new Error("No se pudo copiar con execCommand");
+      }
+    }
+
+    async function copiarAliasSena() {
+      const aliasValor = (config.aliasSena || "").trim();
+      if (!aliasValor) {
+        mostrarAviso("No hay un alias configurado para copiar.", "rojo");
+        return;
+      }
+
+      const btn = document.getElementById("btnCopiarAlias");
+      try {
+        await copiarTextoPortapapeles(aliasValor);
+        if (temporizadorCopiadoAlias) {
+          clearTimeout(temporizadorCopiadoAlias);
+          temporizadorCopiadoAlias = null;
+        }
+        if (btn) {
+          btn.textContent = "¡Copiado!";
+          btn.classList.add("copiado");
+          temporizadorCopiadoAlias = setTimeout(() => {
+            btn.textContent = "Copiar alias";
+            btn.classList.remove("copiado");
+          }, 2200);
+        }
+        mostrarAviso(`Alias "${aliasValor}" copiado al portapapeles.`, "verde");
+      } catch (err) {
+        console.error("Error al copiar alias:", err);
+        mostrarAviso("No se pudo copiar automáticamente. Copialo manualmente.", "rojo");
+      }
     }
 
     function actualizarTextoBotonConfirmar() {
@@ -2175,6 +2317,7 @@
       document.getElementById("cfgTema").value = config.tema;
       document.getElementById("cfgSena").value = config.montoSena ?? 2500;
       document.getElementById("cfgAlias").value = config.aliasSena ?? "";
+      document.getElementById("cfgTitular").value = config.titularSena ?? "";
       const wspLimpio = limpiarTelefonoParaWsp(config.whatsappLocal ?? configPorDefecto.whatsappLocal);
       document.getElementById("cfgPaisWhatsapp").value = "54";
       document.getElementById("cfgWhatsapp").value = wspLimpio.startsWith("54") ? wspLimpio.slice(2) : wspLimpio;
@@ -2211,6 +2354,7 @@
         tema: data?.tema || configPorDefecto.tema,
         montoSena: extra && Number.isFinite(Number(extra.monto_sena)) ? Number(extra.monto_sena) : configPorDefecto.montoSena,
         aliasSena: extra?.alias_sena ?? configPorDefecto.aliasSena,
+        titularSena: extra?.titular_sena ?? configPorDefecto.titularSena,
         whatsappLocal: extra?.whatsapp_local || configPorDefecto.whatsappLocal,
         direccion: extra?.direccion ?? configPorDefecto.direccion,
         mapsUrl: extra?.maps_url ?? configPorDefecto.mapsUrl,
@@ -2285,6 +2429,7 @@
       const tema = document.getElementById("cfgTema").value;
       const montoSena = Number(document.getElementById("cfgSena").value || 0);
       const aliasSena = document.getElementById("cfgAlias").value.trim();
+      const titularSena = document.getElementById("cfgTitular").value.trim();
       const codPaisLocal = document.getElementById("cfgPaisWhatsapp").value;
       const numLocal = limpiarTelefonoParaWsp(document.getElementById("cfgWhatsapp").value);
       const whatsappLocal = combinarCodigoYNumero(codPaisLocal, numLocal) || configPorDefecto.whatsappLocal;
@@ -2308,6 +2453,7 @@
         tema,
         montoSena,
         aliasSena,
+        titularSena,
         whatsappLocal,
         direccion,
         mapsUrl,
@@ -2328,6 +2474,7 @@
           local_id: LOCAL_ID,
           monto_sena: config.montoSena,
           alias_sena: config.aliasSena,
+          titular_sena: config.titularSena,
           whatsapp_local: config.whatsappLocal,
           direccion: config.direccion,
           maps_url: config.mapsUrl,
