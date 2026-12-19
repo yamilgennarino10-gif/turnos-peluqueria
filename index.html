@@ -399,7 +399,7 @@
     .mapa-lienzo {
       position: relative;
       width: 100%;
-      height: 195px;
+      height: 220px;
       background:
         linear-gradient(90deg, rgba(148, 163, 184, 0.26) 1px, transparent 1px),
         linear-gradient(rgba(148, 163, 184, 0.26) 1px, transparent 1px),
@@ -446,14 +446,15 @@
       top: 10px;
       left: 10px;
       z-index: 3;
-      background: rgba(255, 255, 255, 0.94);
+      background: rgba(255, 255, 255, 0.96);
       color: #1d4ed8;
-      border: 1px solid rgba(15, 23, 42, 0.14);
+      border: 1px solid rgba(15, 23, 42, 0.16);
       border-radius: 8px;
-      padding: 6px 10px;
+      padding: 7px 12px;
       font-size: 12px;
       font-weight: 800;
       text-decoration: none;
+      white-space: nowrap;
       box-shadow: 0 4px 12px rgba(15, 23, 42, 0.18);
       transition: transform 0.18s var(--ease-out), background-color 0.2s var(--ease-out);
     }
@@ -955,7 +956,7 @@
       .grid-datos { grid-template-columns: minmax(0, 1fr); gap: 8px; }
       .grilla-horarios { grid-template-columns: minmax(0, 1fr); }
       .tira-dias-peluquero { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-      .mapa-lienzo { height: 170px; }
+      .mapa-lienzo { height: 185px; }
 
       .grid-datos input,
       .grid-datos select,
@@ -1833,15 +1834,21 @@
       }
     }
 
+    function obtenerConsultaUbicacionLimpia() {
+      const direccionLimpia = (config.direccion || "").trim();
+      if (direccionLimpia) return direccionLimpia;
+      return (config.nombreLocal || "").trim() || "barberia";
+    }
+
     function construirUrlMaps() {
       const urlGuardada = (config.mapsUrl || "").trim();
       if (urlGuardada) return urlGuardada;
-      const consulta = `${config.direccion || ""} ${config.nombreLocal || ""}`.trim();
-      return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(consulta || "barberia")}`;
+      const consulta = obtenerConsultaUbicacionLimpia();
+      return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(consulta)}`;
     }
 
     function construirUrlMapaEmbebido() {
-      const consulta = `${config.direccion || ""} ${config.nombreLocal || ""}`.trim() || "barberia";
+      const consulta = obtenerConsultaUbicacionLimpia();
       return `https://maps.google.com/maps?q=${encodeURIComponent(consulta)}&output=embed`;
     }
 
